@@ -32,6 +32,8 @@ describe('água do dia', () => {
     const log = (id: string, patientId: string, date: string, ml: number): PatientLog => ({ id, patientId, kind: 'agua', date, data: { ml }, createdAt: `${date}T10:00:00Z` })
     const logs = [log('1', 'a', '2026-11-28', 200), log('2', 'a', '2026-11-28', 500), log('3', 'a', '2026-11-27', 300), log('4', 'b', '2026-11-28', 900)]
     expect(waterOn(logs, 'a', '2026-11-28')).toBe(700)
+    expect(waterOn([...logs, log('r', 'a', '2026-11-28', -200)], 'a', '2026-11-28')).toBe(500)
+    expect(waterOn([...logs, log('r', 'a', '2026-11-28', -5000)], 'a', '2026-11-28')).toBe(0)
   })
 })
 

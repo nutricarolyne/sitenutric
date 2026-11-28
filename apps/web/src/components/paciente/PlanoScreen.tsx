@@ -8,7 +8,7 @@ import { useAppData } from '../../data/store'
 import { PlanDocument } from '../plans/PlanDocument'
 import { buttonClass } from '../ui/Button'
 import { Modal } from '../ui/Modal'
-import { firstLine, mealEmoji, Panel, Progress, type PatientScreenProps } from './shared'
+import { firstLine, MealIcon, Panel, Progress, type PatientScreenProps } from './shared'
 
 /** Plano do dia: as refeições publicadas, com as opções e a marcação de "feita". */
 export function PlanoScreen({ patient, profile, diet }: PatientScreenProps) {
@@ -93,8 +93,8 @@ export function PlanoScreen({ patient, profile, diet }: PatientScreenProps) {
               return (
                 <li key={meal.id} className="rounded-3xl bg-surface p-4 shadow-card ring-1 ring-line ring-inset">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-xl" aria-hidden>
-                      {mealEmoji(meal.title)}
+                    <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+                      <MealIcon title={meal.title} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold">{meal.title}</p>

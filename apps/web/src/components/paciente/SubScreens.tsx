@@ -6,7 +6,7 @@ import { appointmentsFor } from '@nutri/nucleo/selectors'
 import type { AppointmentStatus, ShoppingItem } from '@nutri/nucleo/types'
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { parseISO } from 'date-fns'
-import { AtSign, CalendarDays, Check, KeyRound, ListPlus, LogOut, Mail, MapPin, MessageCircle, Plus, RotateCcw, Smartphone, Trash2, TrendingUp, Video } from 'lucide-react'
+import { AtSign, BookOpen, CalendarDays, Check, ChefHat, KeyRound, Leaf, Link2, ListPlus, LogOut, Mail, MapPin, MessageCircle, Plus, RotateCcw, Smartphone, Trash2, TrendingUp, Video } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { DocumentList } from '../documentos/DocumentList'
 import { entryStatus, methodLabels, money } from '../financeiro/Finance'
@@ -377,7 +377,7 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
             {past.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <span>
-                  🗓️ {formatDate(parseISO(a.start), "d 'de' MMM")} · {a.type === 'primeira' ? 'Primeira consulta' : 'Retorno'}
+                  {formatDate(parseISO(a.start), "d 'de' MMM")} · {a.type === 'primeira' ? 'Primeira consulta' : 'Retorno'}
                   <span className="block text-xs text-muted">{a.mode === 'online' ? 'Online' : 'Presencial'}</span>
                 </span>
                 <span className="text-xs font-semibold text-muted">{a.status === 'concluida' ? 'Realizada' : a.status === 'cancelada' ? 'Cancelada' : 'Passou'}</span>
@@ -737,7 +737,7 @@ export function ExamesScreen({ patient, profile, back }: Props) {
   )
 }
 
-const kindEmoji = { orientacao: '🌿', receita: '🍲', guia: '📘', link: '🔗' }
+const kindIcon = { orientacao: Leaf, receita: ChefHat, guia: BookOpen, link: Link2 }
 
 export function MateriaisScreen({ profile, back }: Props) {
   const { materials } = useAppData()
@@ -756,7 +756,14 @@ export function MateriaisScreen({ profile, back }: Props) {
       {list.map((m) => (
         <Panel key={m.id}>
           <button type="button" onClick={() => setOpen(open === m.id ? undefined : m.id)} className="flex w-full cursor-pointer items-center gap-3 text-left">
-            <span className="text-2xl" aria-hidden>{kindEmoji[m.kind]}</span>
+            {(() => {
+              const Icon = kindIcon[m.kind]
+              return (
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+              )
+            })()}
             <span className="min-w-0 flex-1">
               <span className="block font-bold">{m.title}</span>
               <span className="block text-xs text-muted">{m.kind === 'receita' ? 'Receita' : m.kind === 'guia' ? 'Guia' : m.kind === 'link' ? 'Link' : 'Orientação'}</span>

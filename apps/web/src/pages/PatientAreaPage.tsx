@@ -54,7 +54,7 @@ export function PatientAreaPage() {
   const active: MainScreen = (subScreens as string[]).includes(screen) ? 'mais' : (screen as MainScreen)
 
   return (
-    <div className="min-h-dvh pb-24">
+    <div className="min-h-dvh overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-20 border-b border-line/60 bg-canvas/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5">
           <button type="button" onClick={() => go('inicio')} className="flex min-w-0 cursor-pointer items-center gap-2.5">
@@ -71,7 +71,7 @@ export function PatientAreaPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-5">
+      <main className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)] px-4 py-5">
         {screen === 'inicio' && <InicioScreen {...props} />}
         {screen === 'plano' && <PlanoScreen {...props} />}
         {screen === 'diario' && (
