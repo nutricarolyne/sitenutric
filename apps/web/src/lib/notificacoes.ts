@@ -10,22 +10,33 @@ const CHAVE_AGUA = 'nutri-lembrete-agua'
 // Faixas de números das notificações, para remarcar um tipo sem apagar o outro.
 const BASE_AGUA = 10_000
 const BASE_CONSULTA = 20_000
-const DIAS_AGENDADOS = 7
+
+export interface HorarioAgua {
+  /** "12:00" */
+  hora: string
+  /** Quanto beber nesse horário. */
+  ml: number
+}
 
 export interface LembreteAgua {
   ligado: boolean
-  /** Intervalo entre os lembretes, em minutos. */
-  intervalo: number
-  /** Horário do primeiro e do último lembrete do dia ("08:00", "21:00"). */
-  inicio: string
-  fim: string
+  horarios: HorarioAgua[]
 }
 
-export const lembretePadrao: LembreteAgua = { ligado: false, intervalo: 120, inicio: '08:00', fim: '21:00' }
+export const lembretePadrao: LembreteAgua = {
+  ligado: false,
+  horarios: [
+    { hora: '09:00', ml: 300 },
+    { hora: '12:00', ml: 300 },
+    { hora: '15:00', ml: 300 },
+    { hora: '18:00', ml: 300 },
+  ],
+}
 
 export function lerLembreteAgua(): LembreteAgua {
   try {
-    return { ...lembretePadrao, ...JSON.parse(localStorage.getItem(CHAVE_AGUA) ?? '{}') }
+    const salvo = JSON.parse(localStorage.getItem(CHAVE_AGUA) ?? '{}') as Partial<LembreteAgua>
+    return { ligado: Boolean(salvo.ligado), horarios: Array.isArray(salvo.horarios) ? salvo.horarios : lembretePadrao.horarios }
   } catch {
     return lembretePadrao
   }
@@ -46,51 +57,49 @@ async function cancelarFaixa(base: number) {
   if (minhas.length) await LocalNotifications.cancel({ notifications: minhas.map((n) => ({ id: n.id })) })
 }
 
-const minutos = (hora: string) => {
-  const [h, m] = hora.split(':').map(Number)
-  return h * 60 + (m || 0)
+/** Horários válidos, sem repetidos e em ordem. Exportado para os testes. */
+export function horariosValidos(config: LembreteAgua): HorarioAgua[] {
+  const vistos = new Set<string>()
+  return config.horarios
+    .filter((h) => /^\d{2}:\d{2}$/.test(h.hora) && h.ml >= 50 && h.ml <= 2000)
+    .filter((h) => (vistos.has(h.hora) ? false : (vistos.add(h.hora), true)))
+    .sort((a, b) => a.hora.localeCompare(b.hora))
 }
 
-/** Horários dos lembretes de água nos próximos dias, a partir de agora. Exportado para os testes. */
-export function horariosDeAgua(config: LembreteAgua, agora = new Date(), dias = DIAS_AGENDADOS): Date[] {
-  const inicio = minutos(config.inicio)
-  const fim = minutos(config.fim)
-  if (!config.ligado || config.intervalo < 15 || fim <= inicio) return []
-  const lista: Date[] = []
-  for (let d = 0; d < dias; d++) {
-    for (let m = inicio; m <= fim; m += config.intervalo) {
-      const quando = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + d, Math.floor(m / 60), m % 60)
-      if (quando > agora) lista.push(quando)
-    }
-  }
-  return lista.slice(0, 200)
+let tiposRegistrados = false
+async function registrarBotoes() {
+  if (tiposRegistrados) return
+  await LocalNotifications.registerActionTypes({
+    types: [{ id: 'agua', actions: [{ id: 'registrar', title: 'Já bebi' }] }],
+  })
+  tiposRegistrados = true
 }
 
-const frasesAgua = [
-  'Um copo agora ajuda a chegar na sua meta de hoje.',
-  'Pausa rápida: que tal uns goles de água?',
-  'Seu corpo agradece. Hora de se hidratar.',
-  'Lembrete gentil: beba um pouco de água.',
-]
-
-/** Grava a escolha e remarca os lembretes de água no aparelho. */
+/** Grava a escolha e remarca os lembretes diários de água no aparelho. */
 export async function salvarLembreteAgua(config: LembreteAgua): Promise<boolean> {
   localStorage.setItem(CHAVE_AGUA, JSON.stringify(config))
   if (!noApp) return false
   if (config.ligado && !(await pedirPermissao())) return false
   await cancelarFaixa(BASE_AGUA)
-  const horarios = horariosDeAgua(config)
-  if (horarios.length) {
+  if (!config.ligado) return true
+  await registrarBotoes()
+  const lista = horariosValidos(config)
+  if (lista.length) {
     await LocalNotifications.schedule({
-      notifications: horarios.map((at, i) => ({
-        id: BASE_AGUA + i,
-        title: 'Hora de beber água',
-        body: frasesAgua[i % frasesAgua.length],
-        schedule: { at, allowWhileIdle: true },
-        extra: { abrir: 'agua' },
-        smallIcon: 'ic_stat_nutricarol',
-        iconColor: '#7a2f3b',
-      })),
+      notifications: lista.map((h, i) => {
+        const [hour, minute] = h.hora.split(':').map(Number)
+        return {
+          id: BASE_AGUA + i,
+          title: 'Hora de beber água',
+          body: `Beba ${h.ml} ml agora. Toque em "Já bebi" para registrar.`,
+          // Repete todo dia nesse horário.
+          schedule: { on: { hour, minute }, allowWhileIdle: true },
+          actionTypeId: 'agua',
+          extra: { abrir: 'agua', ml: h.ml },
+          smallIcon: 'ic_stat_nutricarol',
+          iconColor: '#7a2f3b',
+        }
+      }),
     })
   }
   return true
@@ -139,12 +148,13 @@ export async function agendarAvisosDeConsulta(consultas: { id: string; start: st
   }
 }
 
-/** Ao tocar numa notificação, abre a tela certa do app. */
-export function aoTocarNaNotificacao(abrir: (tela: string) => void) {
+/** Ao tocar numa notificação, abre a tela certa do app. No "Já bebi" do lembrete, registra a água. */
+export function aoTocarNaNotificacao(abrir: (tela: string) => void, registrarAgua: (ml: number) => void) {
   if (!noApp) return () => undefined
   const ouvinte = LocalNotifications.addListener('localNotificationActionPerformed', (acao) => {
-    const tela = (acao.notification.extra as { abrir?: string } | undefined)?.abrir
-    if (tela) abrir(tela)
+    const extra = acao.notification.extra as { abrir?: string; ml?: number } | undefined
+    if (acao.actionId === 'registrar' && extra?.ml) return registrarAgua(extra.ml)
+    if (extra?.abrir) abrir(extra.abrir)
   })
   return () => void ouvinte.then((o) => o.remove())
 }

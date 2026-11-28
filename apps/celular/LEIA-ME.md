@@ -30,7 +30,8 @@ O workflow **App Android (teste)** (`.github/workflows/app-android.yml`) gera o 
 
 ## Notificações
 
-- **Lembrete de beber água** (aba Água): a paciente escolhe de quanto em quanto tempo (1 h a 3 h) e entre quais horários. Fica agendado no próprio celular para os próximos 7 dias e é renovado toda vez que o app abre. Funciona com o app fechado e sem internet.
+- **Lembrete de beber água** (aba Água): a paciente escolhe os horários (ex.: 12:00) e quanto beber em cada um. A notificação repete todo dia, mesmo com o app fechado e sem internet, e tem o botão "Já bebi", que registra a água sem abrir o app. Os horários ficam guardados no próprio celular.
+- **Meta diária** (aba Água): mostra a hidratação recomendada (a do plano ou, sem ela, 35 ml por kg do último peso) e a paciente pode definir a própria meta, que passa a valer no copo e no gráfico. Fica salva no servidor.
 - **Aviso de consulta:** um dia antes e uma hora antes de cada consulta agendada ou confirmada.
 - **Testar notificações:** em Meu perfil.
 - Tocar na notificação abre a tela certa (Água ou Consultas).

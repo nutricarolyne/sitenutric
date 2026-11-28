@@ -223,7 +223,8 @@ export interface ShoppingItem {
 
 /** Conteúdo de cada tipo de registro. */
 export interface PatientLogData {
-  agua: { ml: number }
+  /** ml: água bebida (negativo = retirada). meta: a meta diária que a própria paciente definiu (0 = voltar à recomendada). */
+  agua: { ml: number; meta?: number }
   /** Refeição do plano marcada como feita no dia. */
   refeicao: { sectionId: string; title: string }
   /** A lista de compras inteira (um registro por paciente, o mais recente vale). */

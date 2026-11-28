@@ -50,6 +50,15 @@ export function logsOf<K extends PatientLogKind>(logs: PatientLog[], patientId: 
 export const latestOf = <K extends PatientLogKind>(logs: PatientLog[], patientId: string, kind: K) => logsOf(logs, patientId, kind)[0]
 
 /** Água tomada num dia, em ml. */
+/** Meta diária que a paciente definiu para si (o registro mais recente com meta). 0 ou nada = usar a recomendada. */
+export function myWaterGoal(logs: PatientLog[], patientId: string): number | undefined {
+  const ultima = logsOf(logs, patientId, 'agua')
+    .filter((log) => (log.data as PatientLogData['agua']).meta !== undefined)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  const meta = ultima && (ultima.data as PatientLogData['agua']).meta
+  return meta && meta > 0 ? meta : undefined
+}
+
 /** Água do dia em ml. Retiradas são registros negativos; o total nunca fica abaixo de zero. */
 export const waterOn = (logs: PatientLog[], patientId: string, date: string) =>
   Math.max(

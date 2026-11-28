@@ -1,3 +1,4 @@
+import { dayKey } from '@nutri/nucleo/paciente'
 import { agendarAvisosDeConsulta, aoTocarNaNotificacao, renovarLembretes } from '../lib/notificacoes'
 import { Camera, Droplets, House, LayoutGrid, Salad, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
@@ -34,7 +35,7 @@ const aliases: Record<string, Screen> = { dieta: 'plano' }
  */
 export function PatientAreaPage() {
   const { account } = useAuth()
-  const { patients, plans, appointments } = useAppData()
+  const { patients, plans, appointments, addPatientLog } = useAppData()
   // A tela fica no endereço (?aba=diario) para o app instalado abrir direto no diário e o voltar do celular funcionar.
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('aba') ?? 'inicio'
@@ -47,9 +48,16 @@ export function PatientAreaPage() {
   }, [screen])
 
   // Notificações do app: tocar num lembrete abre a tela dele; ao abrir, os lembretes são renovados.
-  useEffect(() => aoTocarNaNotificacao((tela) => setSearchParams({ aba: tela })), [setSearchParams])
-  useEffect(() => void renovarLembretes().catch(() => undefined), [])
   const patientId = account?.patientId
+  useEffect(
+    () =>
+      aoTocarNaNotificacao(
+        (tela) => setSearchParams({ aba: tela }),
+        (ml) => patientId && addPatientLog(patientId, 'agua', dayKey(), { ml }),
+      ),
+    [setSearchParams, addPatientLog, patientId],
+  )
+  useEffect(() => void renovarLembretes().catch(() => undefined), [])
   const minhasConsultas = useMemo(
     () => appointments.filter((a) => a.patientId === patientId && (a.status === 'agendada' || a.status === 'confirmada')).map((a) => ({ id: a.id, start: a.start, mode: a.mode })),
     [appointments, patientId],
