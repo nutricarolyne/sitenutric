@@ -21,6 +21,13 @@ O app usa o banco de verdade se `apps/web/.env.local` tiver `VITE_SUPABASE_URL` 
 
 Dentro do app: abre direto no login, não usa o service worker, e os links de e-mail e convite apontam para o site publicado.
 
+## APK gerado pelo GitHub
+
+O workflow **App Android (teste)** (`.github/workflows/app-android.yml`) gera o APK a cada mudança na `main` e publica em **Releases** como `app-teste-<número>` (pré-lançamento). O app procura versão nova a cada 6 horas e em Perfil → "Verificar atualizações".
+
+- Sem os segredos da chave, o APK sai assinado com a chave de depuração, que muda a cada execução: para atualizar, é preciso desinstalar antes.
+- Com os segredos `ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD` no GitHub (Settings → Secrets and variables → Actions), todos os APKs saem com a mesma chave e atualizam por cima. A chave e a senha estão no computador, fora do repositório.
+
 ## O que ainda falta para as lojas
 
 - **Identificador:** `br.com.nutricarol.app` foi escolhido para os testes. Depois de publicar na Google Play ele não muda mais: confirmar antes.
