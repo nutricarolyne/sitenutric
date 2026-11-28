@@ -27,6 +27,8 @@ export default defineConfig(({ mode }) => {
       // Número e nome da versão do app Android (o workflow do GitHub preenche).
       'import.meta.env.VITE_APP_VERSION_CODE': JSON.stringify(env.VITE_APP_VERSION_CODE ?? ''),
       'import.meta.env.VITE_APP_VERSION_NAME': JSON.stringify(env.VITE_APP_VERSION_NAME ?? ''),
+      // Versão do site: o commit publicado (no GitHub) ou "local" no computador.
+      'import.meta.env.VITE_SITE_VERSION': JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) ?? 'local'),
     },
     // Aceita conexões de outros computadores da rede, como os da Radmin VPN.
     server: { host: true },

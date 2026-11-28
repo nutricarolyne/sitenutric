@@ -1,3 +1,4 @@
+import { textoDaVersao } from '../../lib/atualizacao'
 import type { LucideIcon } from 'lucide-react'
 import { BookOpenText, CalendarDays, FileText, Flower2, MessageCircle, ShoppingBasket, Sprout, TrendingUp, UserRound, Wallet } from 'lucide-react'
 import { latestOf } from '@nutri/nucleo/paciente'
@@ -39,6 +40,7 @@ export function MaisScreen({ patient, profile, go }: PatientScreenProps) {
           </li>
         ))}
       </ul>
+      <p className="mt-6 text-center text-xs text-muted">{textoDaVersao()}</p>
     </div>
   )
 }

@@ -19,6 +19,12 @@ export const RELEASES = {
 export const VERSAO_APP = Number(import.meta.env.VITE_APP_VERSION_CODE || 0)
 export const NOME_VERSAO_APP = (import.meta.env.VITE_APP_VERSION_NAME as string | undefined) || 'local'
 
+/** Texto curto da versão para mostrar na tela (login e Meu espaço). */
+export function textoDaVersao() {
+  if (noApp) return `Versão do app ${NOME_VERSAO_APP}`
+  return `Versão do site ${(import.meta.env.VITE_SITE_VERSION as string | undefined) || 'local'}`
+}
+
 const ULTIMA_CONSULTA = 'nutri-app-ultima-consulta'
 /** Ao abrir o app, consulta no máximo a cada 6 horas. */
 const INTERVALO_MS = 6 * 60 * 60 * 1000
