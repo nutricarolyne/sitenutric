@@ -1,3 +1,4 @@
+import { textoDaVersao } from '../../lib/atualizacao'
 import { MotionConfig } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -40,7 +41,10 @@ export function AuthShell({ title, backTo, children, footer }: AuthShellProps) {
 
           {footer}
           {!conectado && <p className="mt-5 rounded-xl bg-warn-soft px-3 py-2 text-center text-xs text-warn">Modo de teste: use apenas dados fictícios.</p>}
-          <footer className="mt-6 text-xs text-muted">© {clinic.fullName}</footer>
+          <footer className="mt-6 text-xs text-muted">
+            © {clinic.fullName}
+            <span className="mt-1 block opacity-80">{textoDaVersao()}</span>
+          </footer>
         </main>
 
         <LoginShowcase />
