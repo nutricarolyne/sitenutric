@@ -8,6 +8,7 @@ Banco de dados, login e arquivos privados do site. Projeto `nutricarolynepereira
 |---|---|
 | `migrations/` | A estrutura do banco, em ordem de data. Já aplicada no projeto. |
 | `testes/` | Testes das regras de acesso. Rodam sem deixar nada gravado. |
+| `contas-iniciais.sql` | Papéis das contas da Carolyne, do admin e da Ana demo, e a ficha demo. |
 
 ## O que a estrutura faz
 
@@ -31,16 +32,23 @@ Abra `testes/testes-de-acesso.sql`, cole no **SQL Editor** do Supabase e clique 
 
 Rodado em 28/11/2026 no projeto real: **22 de 22**. O banco ficou vazio depois.
 
-## Primeiro acesso da Carolyne
+## Contas iniciais (criadas em 28/11/2026)
 
-Depois que ela criar a conta no site, rode no SQL Editor (trocando o e-mail):
+| Conta | E-mail | Papel |
+|---|---|---|
+| Carolyne | carolynepereira.consultorio@gmail.com | nutricionista (CRN9 30224) |
+| Admin | admin@nutri.com | admin |
+| Ana Beatriz (demo) | ana.beatriz@teste.com | paciente, com ficha fictícia para testes |
+
+As senhas foram definidas pelo Miguel no painel do Supabase e não ficam no repositório.
+
+Como foi feito: as contas foram criadas em **Authentication → Users → Add user → Create new user** (com "Auto confirm user"). Depois `contas-iniciais.sql` foi rodado no **SQL Editor**: ele define o papel de cada conta e monta a ficha demo da Ana (medidas, exames, intestino, anotações internas e duas consultas). Pode rodar de novo sem duplicar nada.
+
+Para promover outra conta depois:
 
 ```sql
-update public.perfis set papel = 'nutricionista', nome = 'Carolyne Pereira', nome_curto = 'Carolyne', crn = 'CRN9 30224'
-where id = (select id from auth.users where email = 'EMAIL-DA-CAROL');
+update public.perfis set papel = 'admin' where id = (select id from auth.users where email = 'EMAIL');
 ```
-
-E para o admin técnico: `update public.perfis set papel = 'admin' where id = (select id from auth.users where email = 'EMAIL-DO-ADMIN');`
 
 ## Avisos do Security Advisor que ficam
 
