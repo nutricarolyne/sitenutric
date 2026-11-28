@@ -9,6 +9,7 @@ Banco de dados, login e arquivos privados do site. Projeto `nutricarolynepereira
 | `migrations/` | A estrutura do banco, em ordem de data. Já aplicada no projeto. |
 | `testes/` | Testes das regras de acesso. Rodam sem deixar nada gravado. |
 | `emails/` | Modelos dos e-mails do login com a identidade da Carolyne. |
+| `functions/` | Funções do servidor (Edge Functions): `analisar-prato` (IA da foto) e `avaliacoes` (Google). Geradas por `functions/gerar.mjs`. |
 | `contas-iniciais.sql` | Papéis das contas da Carolyne, do admin e da Ana demo, e a ficha demo. |
 
 ## O que a estrutura faz
@@ -30,9 +31,9 @@ Banco de dados, login e arquivos privados do site. Projeto `nutricarolynepereira
 
 ## Testes
 
-Abra `testes/testes-de-acesso.sql`, cole no **SQL Editor** do Supabase e clique em **Run**. O resultado aparece como mensagem de erro "RESULTADO: 28 de 28 testes passaram": é assim que tudo é desfeito no fim, sem deixar conta, ficha ou arquivo de teste. Se aparecer "FALHOU", a mensagem diz qual regra quebrou.
+Abra `testes/testes-de-acesso.sql`, cole no **SQL Editor** do Supabase e clique em **Run**. O resultado aparece como mensagem de erro "RESULTADO: 32 de 32 testes passaram": é assim que tudo é desfeito no fim, sem deixar conta, ficha ou arquivo de teste. Se aparecer "FALHOU", a mensagem diz qual regra quebrou.
 
-Rodado em 28/11/2026 no projeto real: **28 de 28** (inclui os registros da paciente no app, o pré-cadastro sem login e excluir conta). Nada fica gravado.
+Rodado em 28/11/2026 no projeto real: **32 de 32** (inclui registros da paciente, pré-cadastro, excluir conta, materiais, financeiro, documentos e histórico de dietas). Nada fica gravado.
 
 ## Contas iniciais (criadas em 28/11/2026)
 
@@ -62,9 +63,19 @@ update public.perfis set papel = 'admin' where id = (select id from auth.users w
 - **URL e chave publishable/anon:** vão no site (`apps/web/.env.local`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`). São públicas por natureza; quem protege os dados são as regras acima.
 - **Chave secret/service_role e senha do banco:** nunca no site, no GitHub ou no chat.
 
+## Funções do servidor (publicadas em 28/11/2026)
+
+| Função | Quem usa | Segredo que falta (Edge Functions → Secrets) |
+|---|---|---|
+| `analisar-prato` | Só conta logada e ativa. Limite de 15 análises a cada 10 minutos por conta (tabela `uso_ia`). Respeita o liga/desliga da IA nas configurações. | `OPENAI_API_KEY` (e, se quiser trocar o modelo, `OPENAI_MODEL`) |
+| `avaliacoes` | Página principal, sem login. | `GOOGLE_PLACES_API_KEY` |
+
+As duas estão com "Verify JWT with legacy secret" **desligado**: a de análise confere o login por dentro, e a de avaliações é pública. Enquanto o segredo não existe, a análise aparece como "ainda não foi ativada" e a página mostra os depoimentos fixos.
+
+Para atualizar: rode `node --experimental-strip-types supabase/functions/gerar.mjs`, abra a função no painel → Code, cole o `index.ts` novo e clique em Deploy.
+
 ## O que falta
 
-- E-mail próprio (SMTP) para confirmação de cadastro e recuperação de senha. O envio padrão do Supabase só chega a quem é da equipe do projeto. Os modelos com a identidade da Carolyne estão em `emails/`.
 - Login com Google e Apple (precisa das contas de desenvolvedor).
 - Backup diário: só no plano Pro.
 

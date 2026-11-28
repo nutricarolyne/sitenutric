@@ -1,7 +1,8 @@
+import { buscarAvaliacoes, iaDisponivel } from '../../lib/servicos'
+import { conectado } from '../../data/nuvem'
 import { isValidCpf } from '@nutri/nucleo/cpf'
 import { formatShortDate } from '@nutri/nucleo/dates'
 import { matchFoods } from '@nutri/nucleo/foodSearch'
-import type { GoogleReviewsData } from '@nutri/nucleo/googleReviews'
 import { waterGoalLiters } from '@nutri/nucleo/rules'
 import { formatNumber, pluralize } from '@nutri/nucleo/text'
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
@@ -29,16 +30,15 @@ async function checkGoogleReviews(): Promise<Pick<Check, 'status' | 'detail'>> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   try {
-    const response = await fetch('/api/avaliacoes', { signal: controller.signal })
-    const isJson = response.headers.get('content-type')?.includes('application/json')
-    if (response.ok && isJson) {
-      const data = (await response.json()) as GoogleReviewsData
+    const response = await buscarAvaliacoes(controller.signal)
+    if (response.data) {
+      const data = response.data
       const rating = data.rating !== undefined ? `nota ${formatNumber(data.rating)}, ` : ''
       return { status: 'ok', detail: `Respondendo: ${rating}${pluralize(data.reviews.length, 'avaliação recebida', 'avaliações recebidas')}.` }
     }
-    if (response.status === 503) return { status: 'atencao', detail: 'Falta a chave do Google: salve em Chaves de API, nesta tela. Enquanto isso, a página principal mostra os depoimentos fixos.' }
+    if (response.status === 503) return { status: 'atencao', detail: conectado ? 'Falta a chave do Google nos segredos do Supabase (GOOGLE_PLACES_API_KEY). Enquanto isso, a página principal mostra os depoimentos fixos.' : 'Falta a chave do Google: salve em Chaves de API, nesta tela. Enquanto isso, a página principal mostra os depoimentos fixos.' }
     if (response.status === 502) return { status: 'erro', detail: 'O Google recusou a consulta. Confira a chave e a cota no Google Cloud.' }
-    return { status: 'erro', detail: 'A rota /api/avaliacoes não existe aqui. Ela só funciona com o servidor do site ligado.' }
+    return { status: 'erro', detail: conectado ? 'A função "avaliacoes" ainda não foi publicada no Supabase.' : 'A rota /api/avaliacoes não existe aqui. Ela só funciona com o servidor do site ligado.' }
   } catch {
     return { status: 'erro', detail: `Sem resposta em ${TIMEOUT_MS / 1000} segundos.` }
   } finally {
@@ -90,11 +90,9 @@ function checkAdmins({ accounts }: Data): Pick<Check, 'status' | 'detail'> {
 async function checkAi(enabled: boolean): Promise<Pick<Check, 'status' | 'detail'>> {
   if (!enabled) return { status: 'desligado', detail: 'Desligada em Configurações.' }
   try {
-    const response = await fetch('/api/ia/status', { cache: 'no-store' })
-    const body = (await response.json()) as { disponivel?: boolean }
-    return body.disponivel
+    return (await iaDisponivel())
       ? { status: 'ok', detail: 'Chave da OpenAI configurada. As pacientes já podem calcular nutrientes pela foto.' }
-      : { status: 'atencao', detail: 'Falta a chave da OpenAI: salve em Chaves de API, nesta tela.' }
+      : { status: 'atencao', detail: conectado ? 'Falta a chave da OpenAI nos segredos do Supabase (OPENAI_API_KEY), ou a função "analisar-prato" ainda não foi publicada.' : 'Falta a chave da OpenAI: salve em Chaves de API, nesta tela.' }
   } catch {
     return { status: 'erro', detail: 'A rota /api/ia/status não respondeu. Ela só funciona com o servidor do site ligado.' }
   }

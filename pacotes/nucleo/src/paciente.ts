@@ -1,6 +1,6 @@
 // Regras da área da paciente: meta de água vinda do plano, idade gestacional e resumo do dia.
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
-import type { MealPlan, PatientLog, PatientLogData, PatientLogKind } from './types'
+import type { AgendaSettings, MealPlan, PatientLog, PatientLogData, PatientLogKind } from './types'
 
 /** Dia de hoje no formato dos registros (yyyy-MM-dd, horário do aparelho). */
 export const dayKey = (date = new Date()) => format(date, 'yyyy-MM-dd')
@@ -54,3 +54,48 @@ export const waterOn = (logs: PatientLog[], patientId: string, date: string) =>
   logsOf(logs, patientId, 'agua')
     .filter((log) => log.date === date)
     .reduce((total, log) => total + ((log.data as PatientLogData['agua']).ml || 0), 0)
+
+// ============================================================
+// Horários livres para a paciente pedir consulta
+// ============================================================
+
+
+const minutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + (m || 0)
+}
+
+/**
+ * Horários que a paciente pode pedir: dentro dos dias e do horário de atendimento, com a antecedência
+ * mínima, fora dos dias bloqueados e sem bater com horários ocupados. O servidor confere tudo de novo.
+ */
+export function freeSlots(settings: AgendaSettings, busy: { start: Date; end: Date }[], now = new Date()) {
+  const slots: Date[] = []
+  const earliest = now.getTime() + settings.noticeHours * 3600_000
+  const startMin = minutes(settings.start)
+  const endMin = minutes(settings.end)
+  for (let d = 0; d <= settings.daysAhead; d++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d)
+    if (!settings.days.includes(day.getDay()) || settings.blocked.includes(dayKey(day))) continue
+    for (let m = startMin; m + settings.durationMin <= endMin; m += settings.durationMin) {
+      const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(m / 60), m % 60)
+      const end = new Date(start.getTime() + settings.durationMin * 60_000)
+      if (start.getTime() < earliest) continue
+      if (busy.some((b) => b.start < end && b.end > start)) continue
+      slots.push(start)
+    }
+  }
+  return slots
+}
+
+export const defaultAgenda: AgendaSettings = {
+  durationMin: 60,
+  days: [1, 2, 3, 4, 5],
+  start: '08:00',
+  end: '18:00',
+  noticeHours: 24,
+  cancelHours: 24,
+  daysAhead: 30,
+  modes: ['presencial', 'online'],
+  blocked: [],
+}

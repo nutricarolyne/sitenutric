@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { CalendarDays, Flower2, MessageCircle, ShoppingBasket, Sprout, TrendingUp, UserRound } from 'lucide-react'
+import { BookOpenText, CalendarDays, FileText, Flower2, MessageCircle, ShoppingBasket, Sprout, TrendingUp, UserRound, Wallet } from 'lucide-react'
 import { latestOf } from '@nutri/nucleo/paciente'
 import { useAppData } from '../../data/store'
 import type { PatientScreenProps, SubScreen } from './shared'
@@ -15,6 +15,9 @@ export function MaisScreen({ patient, profile, go }: PatientScreenProps) {
     { screen: 'consultas', icon: CalendarDays, title: 'Consultas', text: 'Próximos encontros e histórico.' },
     { screen: 'ciclo', icon: Flower2, title: pregnant ? 'Minha gestação' : 'Ciclo e sintomas', text: pregnant ? 'Semanas e registros.' : 'Como você está se sentindo.' },
     { screen: 'intestino', icon: Sprout, title: 'Intestino e hábitos', text: 'Check-in do dia.' },
+    { screen: 'exames', icon: FileText, title: 'Exames e documentos', text: 'Envie e consulte arquivos.' },
+    { screen: 'materiais', icon: BookOpenText, title: 'Materiais', text: `Orientações da ${profile.shortName}.` },
+    { screen: 'pagamentos', icon: Wallet, title: 'Pagamentos', text: 'Valores e recibos.' },
     { screen: 'contato', icon: MessageCircle, title: 'Contato', text: `Falar com a ${profile.shortName}.` },
     { screen: 'perfil', icon: UserRound, title: 'Meu perfil', text: 'Dados, tema e senha.' },
   ]

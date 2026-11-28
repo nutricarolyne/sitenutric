@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { palettes, type PaletteId } from '../config/palettes'
 import { onOtherTabChange, readItem, writeItem } from '../data/storage'
 import type { DefaultTheme } from './theme'
+import { aoReceberAparencia } from '../data/nuvem'
 
 export type { DefaultTheme }
 
@@ -40,6 +41,12 @@ function apply(next: Appearance) {
 
 // A paleta escolhida em outra aba aparece nesta sem recarregar.
 onOtherTabChange(STORAGE_KEY, (value) => apply(parse(value)))
+
+// Com o servidor, a aparência escolhida no admin vale para todo mundo: chega junto com os dados.
+aoReceberAparencia(({ paleta, tema }) => {
+  const next = parse(JSON.stringify({ palette: paleta, defaultTheme: tema }))
+  if (next.palette !== current.palette || next.defaultTheme !== current.defaultTheme) setAppearance(next)
+})
 
 export function setAppearance(update: Partial<Appearance>) {
   apply({ ...current, ...update })

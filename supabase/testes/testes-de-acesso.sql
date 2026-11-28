@@ -217,6 +217,32 @@ begin
   exception when insufficient_privilege then ok := ok + 1;
   end;
 
+  -- 29. Material em rascunho não aparece para a paciente; o publicado aparece
+  perform pg_temp.como(n);
+  insert into public.materiais (titulo, texto, publicado) values ('Teste rascunho', 'x', false), ('Teste publicado', 'x', true);
+  perform pg_temp.como(b);
+  select count(*) into qtd from public.materiais where titulo like 'Teste %';
+  if qtd = 1 then ok := ok + 1; else falhas := falhas || ' [29 B ve ' || qtd || ' materiais]'; end if;
+
+  -- 30. Lançamento de B: B vê, C não
+  perform pg_temp.como(n);
+  insert into public.lancamentos (paciente_id, descricao, valor_centavos, vencimento) values (pb, 'Teste', 10000, current_date);
+  perform pg_temp.como(c);
+  select count(*) into qtd from public.lancamentos;
+  perform pg_temp.como(b);
+  if qtd = 0 and (select count(*) from public.lancamentos) = 1 then ok := ok + 1; else falhas := falhas || ' [30 financeiro]'; end if;
+
+  -- 31. B não registra documento na ficha de C
+  begin
+    insert into public.documentos (paciente_id, nome, caminho) values (pc, 'x', pc || '/x.pdf');
+    falhas := falhas || ' [31 B registrou documento de C]';
+  exception when insufficient_privilege then ok := ok + 1;
+  end;
+
+  -- 32. A paciente não lê o histórico das dietas
+  select count(*) into qtd from public.dietas_versoes;
+  if qtd = 0 then ok := ok + 1; else falhas := falhas || ' [32 B le versoes]'; end if;
+
   -- 22. As mudanças ficam registradas, sem o conteúdo
   execute 'reset role';
   select count(*) into qtd from public.registro where tabela = 'pacientes';
@@ -224,7 +250,7 @@ begin
 
   execute 'reset role';
   if falhas = '' then
-    raise exception 'RESULTADO: % de 28 testes passaram. Nada foi gravado (transacao desfeita).', ok;
+    raise exception 'RESULTADO: % de 32 testes passaram. Nada foi gravado (transacao desfeita).', ok;
   else
     raise exception 'RESULTADO: FALHOU em%. Passaram %. Nada foi gravado.', falhas, ok;
   end if;

@@ -14,12 +14,12 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns'
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Clock, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { AppointmentFormModal } from '../components/appointments/AppointmentFormModal'
 import { AppointmentRow } from '../components/appointments/AppointmentRow'
-import { Button } from '../components/ui/Button'
+import { Button, buttonClass } from '../components/ui/Button'
 import { Card, SectionCard } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -60,10 +60,16 @@ export function CalendarPage() {
       <PageHeader
         title="Calendário"
         actions={
-          <Button onClick={() => setFormOpen(true)}>
-            <Plus className="size-4" aria-hidden />
-            Nova consulta
-          </Button>
+          <>
+            <Link to="/calendario/horarios" className={buttonClass('secondary')}>
+              <Clock className="size-4" aria-hidden />
+              Horários de atendimento
+            </Link>
+            <Button onClick={() => setFormOpen(true)}>
+              <Plus className="size-4" aria-hidden />
+              Nova consulta
+            </Button>
+          </>
         }
       />
 

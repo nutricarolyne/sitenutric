@@ -13,6 +13,9 @@ import { useConfirm } from '../ui/ConfirmDialog'
 import { EmptyState } from '../ui/EmptyState'
 import { Field, inputClass, textareaClass } from '../ui/Field'
 import { RowMenu } from '../ui/RowMenu'
+import { useProfile } from '../../data/profile'
+import { FeedbackBox, FeedbackView } from './FeedbackBox'
+import { analisarPrato } from '../../lib/servicos'
 import { MealAnalysisView } from './MealAnalysisView'
 import { MealVisual } from './MealVisual'
 import { aiErrorMessages, mealForTime, preparePhoto, SHARED_PHOTO, useAiStatus } from './diaryTools'
@@ -96,14 +99,9 @@ function NewMealCard({ patient, aiEnabled }: { patient: Patient; aiEnabled: bool
     if (!photo || aiReason) return
     setAnalyzing(true)
     try {
-      const response = await fetch('/api/analisar-prato', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: photo.forAnalysis, meal }),
-      })
-      const body = await response.json().catch(() => ({}))
-      if (!response.ok || !body.analysis) throw new Error(aiErrorMessages[body.error] ?? 'Não deu para analisar agora. Tente de novo.')
-      setAnalysis(body.analysis as MealAnalysis)
+      const result = await analisarPrato(photo.forAnalysis, meal)
+      if ('erro' in result) throw new Error(aiErrorMessages[result.erro] ?? 'Não deu para analisar agora. Tente de novo.')
+      setAnalysis(result)
     } catch (error) {
       toast.error(error instanceof TypeError ? 'Sem conexão com o servidor. Confira a internet e tente de novo.' : (error as Error).message)
     } finally {
@@ -206,8 +204,9 @@ function NewMealCard({ patient, aiEnabled }: { patient: Patient; aiEnabled: bool
 }
 
 /** Uma refeição do diário. A nutricionista vê a mesma linha, sem excluir. */
-export function MealLogRow({ log, canDelete = false }: { log: MealLog; canDelete?: boolean }) {
+export function MealLogRow({ log, canDelete = false, canReply = false }: { log: MealLog; canDelete?: boolean; canReply?: boolean }) {
   const { deleteMealLog } = useAppData()
+  const profile = useProfile(log.ownerId)
   const confirm = useConfirm()
   const totals = log.analysis?.totals
   return (
@@ -241,6 +240,17 @@ export function MealLogRow({ log, canDelete = false }: { log: MealLog; canDelete
           />
         )}
       </div>
+      {canReply ? (
+        <div className="mt-3 ml-19">
+          <FeedbackBox log={log} />
+        </div>
+      ) : (
+        log.feedback && (
+          <div className="ml-19">
+            <FeedbackView feedback={log.feedback} name={profile.shortName} />
+          </div>
+        )
+      )}
       {log.analysis && (
         <details className="mt-2 ml-19">
           <summary className="cursor-pointer text-sm font-semibold text-brand-700">Ver análise da IA</summary>

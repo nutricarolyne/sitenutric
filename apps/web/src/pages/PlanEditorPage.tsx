@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { DietSidePanel } from '../components/plans/DietSidePanel'
 import { PlanEditor } from '../components/plans/PlanEditor'
+import { PlanHistory } from '../components/plans/PlanHistory'
 import { Badge } from '../components/ui/Badge'
 import { Button, buttonClass } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -123,6 +124,7 @@ export function PlanEditorPage() {
               WhatsApp
             </a>
           )}
+          <PlanHistory plan={plan} />
           <Link to={`/impressao/plano/${plan.id}`} target="_blank" className={buttonClass()}>
             <Printer className="size-4" aria-hidden />
             Imprimir ou PDF

@@ -24,6 +24,10 @@ import { PresentialRegistrationPage } from './pages/PresentialRegistrationPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SignUpPage } from './pages/SignUpPage'
 import { WaitingApprovalPage } from './pages/WaitingApprovalPage'
+import { AgendaSettingsPage } from './pages/AgendaSettingsPage'
+import { FinancePage } from './pages/FinancePage'
+import { MaterialsPage } from './pages/MaterialsPage'
+import { ReceiptPrintPage } from './pages/ReceiptPrintPage'
 import { ForgotPasswordPage, NewPasswordPage } from './pages/PasswordPages'
 import { InvitePage } from './pages/InvitePage'
 import { AdminUsersPage } from './pages/admin/AdminAccountsPages'
@@ -52,6 +56,7 @@ export function App() {
       <Route element={<RequireRole />}>
         <Route path="impressao/plano/:planId" element={<PlanPrintPage />} />
         <Route path="impressao/bioimpedancia/:patientId/:measurementId" element={<BioimpedancePrintPage />} />
+        <Route path="impressao/recibo/:entryId" element={<ReceiptPrintPage />} />
       </Route>
 
       <Route element={<RequireRole role="admin" />}>
@@ -78,6 +83,9 @@ export function App() {
           <Route path="pacientes/:id" element={<PatientDetailPage />} />
           <Route path="pacientes/:id/cadastro" element={<PresentialRegistrationPage />} />
           <Route path="calendario" element={<CalendarPage />} />
+          <Route path="calendario/horarios" element={<AgendaSettingsPage />} />
+          <Route path="materiais" element={<MaterialsPage />} />
+          <Route path="financeiro" element={<FinancePage />} />
           <Route path="dietas" element={<DietsPage />} />
           <Route path="dietas/:planId" element={<PlanEditorPage />} />
           <Route path="planos" element={<PlansPage />} />

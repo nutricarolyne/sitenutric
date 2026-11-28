@@ -1,5 +1,6 @@
 import { isUuid, newId } from '@nutri/nucleo/ids'
-import type { Account, Appointment, AppointmentStatus, FoodItem, MealLog, MealPlan, Patient, PatientLog, SectionTemplate, SiteSettings } from '@nutri/nucleo/types'
+import { defaultAgenda } from '@nutri/nucleo/paciente'
+import type { Account, AgendaSettings, Appointment, AppointmentStatus, FinanceEntry, FoodItem, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, SectionTemplate } from '@nutri/nucleo/types'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { format } from 'date-fns'
 import { BASE } from '../lib/asset'
@@ -91,8 +92,7 @@ function appointmentFrom(row: Row): Appointment {
     durationMin: Math.round((Date.parse(row.fim as string) - Date.parse(inicio)) / 60000),
     type: row.tipo as Appointment['type'],
     mode: row.modalidade as Appointment['mode'],
-    // "Solicitada" (pedido da paciente) aparece como agendada até existir a tela de pedidos.
-    status: (situacao === 'solicitada' ? 'agendada' : situacao) as AppointmentStatus,
+    status: situacao as AppointmentStatus,
     notes: text(row.observacoes),
   }
 }
@@ -146,8 +146,77 @@ function mealLogFrom(row: Row, fotoUrl: string | undefined): MealLog {
     note: text(row.observacao),
     photo: fotoUrl,
     analysis: (row.analise_ia as MealLog['analysis']) ?? undefined,
+    feedback: text(row.retorno_nutricionista),
   }
 }
+
+const documentFrom = (row: Row): PatientDocument => ({
+  id: row.id as string,
+  patientId: row.paciente_id as string,
+  name: row.nome as string,
+  path: row.caminho as string,
+  kind: row.tipo as PatientDocument['kind'],
+  sentBy: row.enviado_por as PatientDocument['sentBy'],
+  examDate: text(row.data_exame),
+  reviewedAt: text(row.revisado_em),
+  createdAt: row.criado_em as string,
+})
+const documentRow = (d: PatientDocument) => ({
+  id: d.id, paciente_id: d.patientId, nome: d.name, caminho: d.path, tipo: d.kind, enviado_por: d.sentBy,
+  data_exame: d.examDate ?? null, revisado_em: d.reviewedAt ?? null, criado_em: d.createdAt,
+})
+
+const materialFrom = (row: Row): Material => ({
+  id: row.id as string,
+  title: row.titulo as string,
+  kind: row.tipo as Material['kind'],
+  text: text(row.texto),
+  link: text(row.link),
+  patientId: text(row.paciente_id),
+  published: Boolean(row.publicado),
+  updatedAt: row.atualizado_em as string,
+})
+const materialRow = (m: Material) => ({
+  id: m.id, titulo: m.title, tipo: m.kind, texto: m.text ?? null, link: m.link ?? null,
+  paciente_id: m.patientId ?? null, publicado: m.published, atualizado_em: m.updatedAt,
+})
+
+const entryFrom = (row: Row): FinanceEntry => ({
+  id: row.id as string,
+  patientId: text(row.paciente_id),
+  description: row.descricao as string,
+  amountCents: row.valor_centavos as number,
+  dueDate: row.vencimento as string,
+  paidAt: text(row.pago_em),
+  method: (text(row.forma) as FinanceEntry['method']) ?? undefined,
+  installment: text(row.parcela),
+  notes: text(row.observacoes),
+  createdAt: row.criado_em as string,
+})
+const entryRow = (e: FinanceEntry) => ({
+  id: e.id, paciente_id: e.patientId ?? null, descricao: e.description, valor_centavos: e.amountCents, vencimento: e.dueDate,
+  pago_em: e.paidAt ?? null, forma: e.method ?? null, parcela: e.installment ?? null, observacoes: e.notes ?? null, criado_em: e.createdAt,
+})
+
+/** Configuração da agenda: no banco em português, nas telas em inglês. */
+function agendaFrom(valor: unknown): AgendaSettings {
+  const v = (valor ?? {}) as Record<string, unknown>
+  return {
+    durationMin: Number(v.duracaoMin) || defaultAgenda.durationMin,
+    days: Array.isArray(v.dias) ? (v.dias as number[]) : defaultAgenda.days,
+    start: typeof v.inicio === 'string' ? v.inicio : defaultAgenda.start,
+    end: typeof v.fim === 'string' ? v.fim : defaultAgenda.end,
+    noticeHours: Number(v.antecedenciaHoras ?? defaultAgenda.noticeHours),
+    cancelHours: Number(v.cancelamentoHoras ?? defaultAgenda.cancelHours),
+    daysAhead: Number(v.diasAFrente) || defaultAgenda.daysAhead,
+    modes: Array.isArray(v.modalidades) ? (v.modalidades as AgendaSettings['modes']) : defaultAgenda.modes,
+    blocked: Array.isArray(v.bloqueios) ? (v.bloqueios as string[]) : [],
+  }
+}
+const agendaRow = (a: AgendaSettings) => ({
+  duracaoMin: a.durationMin, dias: a.days, inicio: a.start, fim: a.end, antecedenciaHoras: a.noticeHours,
+  cancelamentoHoras: a.cancelHours, diasAFrente: a.daysAhead, modalidades: a.modes, bloqueios: a.blocked,
+})
 
 const logFrom = (row: Row): PatientLog => ({
   id: row.id as string,
@@ -188,7 +257,7 @@ async function all(table: string, order?: string) {
 
 /** Carrega tudo o que esta conta pode ver. As regras do banco decidem o que vem. */
 export async function carregar(): Promise<State> {
-  const [perfis, pacientes, anotacoes, consultas, dietas, modelos, alimentos, diario, config, registros] = await Promise.all([
+  const [perfis, pacientes, anotacoes, consultas, dietas, modelos, alimentos, diario, config, registros, documentos, materiais, lancamentos] = await Promise.all([
     all('perfis'),
     all('pacientes', 'nome'),
     all('anotacoes_internas'),
@@ -199,6 +268,9 @@ export async function carregar(): Promise<State> {
     all('diario', 'criado_em'),
     all('configuracoes'),
     all('registros', 'criado_em'),
+    all('documentos', 'criado_em'),
+    all('materiais', 'atualizado_em'),
+    all('lancamentos', 'vencimento'),
   ])
 
   nutriAtual = (perfis.find((p) => p.papel === 'nutricionista')?.id as string) ?? DEFAULT_NUTRITIONIST_ID
@@ -214,10 +286,12 @@ export async function carregar(): Promise<State> {
   for (const row of diario) if (row.foto_caminho) fotos.set(row.id as string, row.foto_caminho as string)
 
   const valor = (chave: string) => config.find((c) => c.chave === chave)?.valor
-  const settings: SiteSettings = {
+  const settings: State['settings'] = {
     patientSignUp: typeof valor('cadastro_pacientes') === 'boolean' ? (valor('cadastro_pacientes') as boolean) : defaultSettings.patientSignUp,
     mealAnalysis: typeof valor('analise_ia') === 'boolean' ? (valor('analise_ia') as boolean) : defaultSettings.mealAnalysis,
+    agenda: agendaFrom(valor('agenda')),
   }
+  aparenciaDoServidor(valor('aparencia'))
 
   return {
     accounts: perfis.map((row) => accountFrom(row, pacientes)),
@@ -228,6 +302,9 @@ export async function carregar(): Promise<State> {
     foods: alimentos.map(foodFrom),
     mealLogs: diario.map((row) => mealLogFrom(row, links.get(row.foto_caminho as string))).reverse(),
     patientLogs: registros.map(logFrom),
+    documents: documentos.map(documentFrom).reverse(),
+    materials: materiais.map(materialFrom).reverse(),
+    entries: lancamentos.map(entryFrom),
     settings,
   }
 }
@@ -325,12 +402,23 @@ export async function gravar(before: State, after: State) {
     ok(await nuvem!.from('diario').insert({ id: log.id, paciente_id: log.patientId, criado_em: log.createdAt, refeicao: log.meal, observacao: log.note ?? null, foto_caminho: caminho, analise_ia: log.analysis ?? null }))
   }
   for (const log of logs.changed.filter((item) => isUuid(item.id))) {
-    ok(await nuvem!.from('diario').update({ refeicao: log.meal, observacao: log.note ?? null, analise_ia: log.analysis ?? null }).eq('id', log.id))
+    ok(await nuvem!.from('diario').update({ refeicao: log.meal, observacao: log.note ?? null, analise_ia: log.analysis ?? null, retorno_nutricionista: log.feedback ?? null }).eq('id', log.id))
+  }
+
+  const docs = diff(before.documents, after.documents)
+  // Documentos novos entram por enviarDocumento (com o arquivo); aqui só revisão e exclusão.
+  await apply('documentos', { added: [], changed: docs.changed, removed: docs.removed }, documentRow)
+  const caminhos = docs.removed.map((d) => d.path).filter((p) => !p.startsWith('data:'))
+  if (caminhos.length) await nuvem!.storage.from('exames').remove(caminhos)
+  await apply('materiais', diff(before.materials, after.materials), materialRow)
+  await apply('lancamentos', diff(before.entries, after.entries), entryRow)
+  if (JSON.stringify(before.settings.agenda) !== JSON.stringify(after.settings.agenda)) {
+    ok(await nuvem!.from('configuracoes').upsert({ chave: 'agenda', valor: agendaRow(after.settings.agenda), atualizado_em: new Date().toISOString() }))
   }
 
   await apply('registros', diff(before.patientLogs, after.patientLogs), logRow)
 
-  const settings: [keyof SiteSettings, string][] = [
+  const settings: ['patientSignUp' | 'mealAnalysis', string][] = [
     ['patientSignUp', 'cadastro_pacientes'],
     ['mealAnalysis', 'analise_ia'],
   ]
@@ -379,6 +467,8 @@ export interface Cadastro {
   criarFicha: boolean
   /** Para onde o link de confirmação do e-mail leva. */
   voltarPara: string
+  /** Opção independente, desmarcada por padrão. */
+  novidades?: boolean
 }
 
 /** Cria a conta. Devolve "confirmar" se o Supabase pediu confirmação do e-mail. */
@@ -388,7 +478,7 @@ export async function cadastrar(c: Cadastro): Promise<'entrou' | 'confirmar' | {
     password: c.password,
     options: {
       emailRedirectTo: linkDoSite(c.voltarPara),
-      data: { nome: c.name.trim(), cpf: c.cpf || undefined, telefone: c.phone || undefined, criar_ficha: c.criarFicha, termos_versao: TERMOS_VERSAO },
+      data: { nome: c.name.trim(), cpf: c.cpf || undefined, telefone: c.phone || undefined, criar_ficha: c.criarFicha, termos_versao: TERMOS_VERSAO, aceita_novidades: Boolean(c.novidades) },
     },
   })
   if (error) {
@@ -441,4 +531,63 @@ export async function enviarPreCadastro(p: Patient) {
   await rpc('enviar_pre_cadastro', {
     p_ficha: { nome: p.name, nascimento: isDate(p.birthDate), cpf: p.cpf, telefone: p.phone, email: p.email, dados, anotacoes: anotacaoRow(p).dados },
   })
+}
+
+// ============================================================
+// Agenda da paciente, documentos, perfil e aparência
+// ============================================================
+
+/** Horários ocupados (só início e fim, sem dizer de quem). */
+export async function horariosOcupados(de: Date, ate: Date) {
+  const data = await rpc<{ inicio: string; fim: string }[]>('horarios_ocupados', { p_de: de.toISOString(), p_ate: ate.toISOString() })
+  return (data ?? []).map((r) => ({ start: new Date(r.inicio), end: new Date(r.fim) }))
+}
+
+export const solicitarConsulta = (inicio: Date, modalidade: string, observacao?: string) =>
+  rpc<string>('solicitar_consulta', { p_inicio: inicio.toISOString(), p_modalidade: modalidade, p_observacao: observacao ?? null })
+
+export const minhaConsulta = (id: string, acao: 'confirmar' | 'cancelar') => rpc('minha_consulta', { p_id: id, p_acao: acao })
+
+export const completarPerfil = (dados: { nascimento?: string; telefone?: string; nomePreferido?: string; aceitaNovidades?: boolean }) =>
+  rpc('completar_perfil', { p: dados })
+
+/** Envia o arquivo para a pasta da ficha (bucket privado "exames") e registra o documento. */
+export async function enviarDocumento(doc: Omit<PatientDocument, 'path'>, file: File) {
+  const ext = (file.name.split('.').pop() ?? 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const caminho = `${doc.patientId}/${doc.id}.${ext}`
+  ok(await nuvem!.storage.from('exames').upload(caminho, file, { contentType: file.type, upsert: false }))
+  const { error } = await nuvem!.from('documentos').insert(documentRow({ ...doc, path: caminho }))
+  if (error) {
+    await nuvem!.storage.from('exames').remove([caminho])
+    throw error
+  }
+}
+
+/** Link temporário (5 minutos) para abrir o arquivo. */
+export async function linkDoDocumento(path: string) {
+  const { data, error } = await nuvem!.storage.from('exames').createSignedUrl(path, 300)
+  if (error) throw error
+  return data.signedUrl
+}
+
+/** Versões anteriores de uma dieta (só a nutricionista lê). */
+export async function versoesDaDieta(dietaId: string) {
+  const { data, error } = await nuvem!.from('dietas_versoes').select('id, nome, situacao, dados, em').eq('dieta_id', dietaId).order('em', { ascending: false }).limit(50)
+  if (error) throw error
+  return (data ?? []).map((r) => ({ id: r.id as number, name: r.nome as string, status: r.situacao as MealPlan['status'], at: r.em as string, intro: (r.dados as { intro?: string })?.intro ?? '', sections: ((r.dados as { sections?: MealPlan['sections'] })?.sections ?? []) }))
+}
+
+// Aparência do site inteiro (paleta e tema padrão), guardada nas configurações.
+type Aparencia = { paleta?: string; tema?: string }
+let ouvinteAparencia: ((a: Aparencia) => void) | null = null
+export const aoReceberAparencia = (fn: (a: Aparencia) => void) => (ouvinteAparencia = fn)
+function aparenciaDoServidor(valor: unknown) {
+  if (valor && typeof valor === 'object') ouvinteAparencia?.(valor as Aparencia)
+}
+export async function aparenciaPublica() {
+  const { data } = await nuvem!.from('configuracoes').select('valor').eq('chave', 'aparencia').maybeSingle()
+  aparenciaDoServidor(data?.valor)
+}
+export async function salvarAparencia(paleta: string, tema: string) {
+  ok(await nuvem!.from('configuracoes').upsert({ chave: 'aparencia', valor: { paleta, tema }, atualizado_em: new Date().toISOString() }))
 }

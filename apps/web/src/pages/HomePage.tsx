@@ -39,6 +39,7 @@ export function HomePage() {
   const upcoming = upcomingAppointments(appointments, now)
   const remainingToday = upcoming.filter((a) => isSameDay(parseISO(a.start), now)).length
   const toConfirm = upcoming.filter((a) => a.status === 'agendada' && parseISO(a.start) <= addDays(now, 7))
+  const requests = upcoming.filter((a) => a.status === 'solicitada')
   const activePatients = patients.filter((p) => p.status === 'ativo').length
   const withoutReturn = patientsWithoutReturn(patients, appointments, now)
   const preRegistrations = patients.filter((p) => p.status === 'pre-cadastro')
@@ -119,6 +120,16 @@ export function HomePage() {
         </div>
 
         <div className="grid gap-5">
+          {requests.length > 0 && (
+            <SectionCard title="Pedidos de consulta" icon={CalendarDays}>
+              <p className="px-5 pb-2 text-sm text-muted md:px-6">Pedidos feitos pelas pacientes no app. Aceite ou recuse.</p>
+              <ul className="grid gap-2 px-3 md:px-4">
+                {requests.map((appointment) => (
+                  <AppointmentRow key={appointment.id} appointment={appointment} showDate />
+                ))}
+              </ul>
+            </SectionCard>
+          )}
           {preRegistrations.length > 0 && (
             <SectionCard title="Pré-cadastros para revisar" icon={ClipboardList}>
               <ul className="grid gap-1 px-3">

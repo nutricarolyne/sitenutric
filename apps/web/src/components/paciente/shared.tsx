@@ -13,10 +13,10 @@ export interface PatientScreenProps {
 }
 
 export type MainScreen = 'inicio' | 'plano' | 'diario' | 'agua' | 'mais'
-export type SubScreen = 'evolucao' | 'compras' | 'consultas' | 'ciclo' | 'intestino' | 'contato' | 'perfil'
+export type SubScreen = 'evolucao' | 'compras' | 'consultas' | 'ciclo' | 'intestino' | 'contato' | 'perfil' | 'exames' | 'materiais' | 'pagamentos'
 export type Screen = MainScreen | SubScreen
 
-export const subScreens: SubScreen[] = ['evolucao', 'compras', 'consultas', 'ciclo', 'intestino', 'contato', 'perfil']
+export const subScreens: SubScreen[] = ['evolucao', 'compras', 'consultas', 'ciclo', 'intestino', 'contato', 'perfil', 'exames', 'materiais', 'pagamentos']
 
 /** Cabeçalho das telas abertas pelo "Mais", com o botão de voltar. */
 export function SubHeader({ title, eyebrow, onBack, children }: { title: string; eyebrow?: string; onBack: () => void; children?: ReactNode }) {

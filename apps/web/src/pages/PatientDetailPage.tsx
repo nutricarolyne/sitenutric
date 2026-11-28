@@ -13,6 +13,8 @@ import { PatientFormModal } from '../components/patients/PatientFormModal'
 import { patientStatusBadge } from '../components/patients/patientStatus'
 import { AnswersTab } from '../components/prontuario/AnswersTab'
 import { AppLogsTab } from '../components/prontuario/AppLogsTab'
+import { DocumentList } from '../components/documentos/DocumentList'
+import { PatientFinance } from '../components/financeiro/PatientFinance'
 import { AnthropometryTab } from '../components/prontuario/AnthropometryTab'
 import { BowelTab } from '../components/prontuario/BowelTab'
 import { CadastroTab } from '../components/prontuario/CadastroTab'
@@ -40,12 +42,14 @@ const baseTabs = [
   { id: 'mapa', label: 'Mapa Metabólico' },
   { id: 'antropometria', label: 'Antropometria' },
   { id: 'exames', label: 'Exames' },
+  { id: 'arquivos', label: 'Arquivos' },
   { id: 'inquerito', label: 'Inquérito Alimentar' },
   { id: 'evolucao', label: 'Evolução' },
   { id: 'plano', label: 'Plano Alimentar' },
   { id: 'diario', label: 'Diário Alimentar' },
   { id: 'app', label: 'Registros do app' },
   { id: 'consultas', label: 'Consultas' },
+  { id: 'financeiro', label: 'Financeiro' },
 ]
 
 export function PatientDetailPage() {
@@ -219,6 +223,14 @@ export function PatientDetailPage() {
       {tab === 'plano' && <PlanTab patient={patient} />}
       {tab === 'diario' && <DiaryTab patient={patient} />}
       {tab === 'app' && <AppLogsTab patient={patient} />}
+      {tab === 'arquivos' && (
+        <SectionCard title="Exames e documentos (arquivos)">
+          <div className="px-5 pb-3 md:px-6">
+            <DocumentList patientId={patient.id} as="nutricionista" />
+          </div>
+        </SectionCard>
+      )}
+      {tab === 'financeiro' && <PatientFinance patientId={patient.id} />}
       {tab === 'consultas' && <SectionCard title="Consultas">{appointmentList}</SectionCard>}
       {tab === 'questionario' && <AnswersTab patient={patient} />}
 
