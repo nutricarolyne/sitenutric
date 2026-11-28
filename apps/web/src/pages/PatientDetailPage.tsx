@@ -1,3 +1,4 @@
+import { Chat } from '../components/chat/Chat'
 import { ageFrom, formatShortDate } from '@nutri/nucleo/dates'
 import { anamneseSections, inqueritoSections } from '@nutri/nucleo/metodologia/prontuario'
 import { bodyIndexes } from '@nutri/nucleo/rules'
@@ -48,6 +49,7 @@ const baseTabs = [
   { id: 'plano', label: 'Plano Alimentar' },
   { id: 'diario', label: 'Diário Alimentar' },
   { id: 'app', label: 'Registros do app' },
+  { id: 'mensagens', label: 'Mensagens' },
   { id: 'consultas', label: 'Consultas' },
   { id: 'financeiro', label: 'Financeiro' },
 ]
@@ -223,6 +225,7 @@ export function PatientDetailPage() {
       {tab === 'plano' && <PlanTab patient={patient} />}
       {tab === 'diario' && <DiaryTab patient={patient} />}
       {tab === 'app' && <AppLogsTab patient={patient} />}
+      {tab === 'mensagens' && <Chat patientId={patient.id} as="nutricionista" otherName={patient.name.split(' ')[0]} heightClass="h-[60dvh]" />}
       {tab === 'arquivos' && (
         <SectionCard title="Exames e documentos (arquivos)">
           <div className="px-5 pb-3 md:px-6">

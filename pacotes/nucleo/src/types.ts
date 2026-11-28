@@ -312,3 +312,13 @@ export interface AgendaSettings {
   /** Dias sem atendimento (yyyy-MM-dd). */
   blocked: string[]
 }
+
+/** Mensagem do chat entre a paciente e a nutricionista. */
+export interface ChatMessage {
+  id: string
+  patientId: string
+  author: 'paciente' | 'nutricionista'
+  text: string
+  createdAt: string
+  readAt?: string
+}

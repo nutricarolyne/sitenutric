@@ -1,5 +1,6 @@
 import { dayKey } from '@nutri/nucleo/paciente'
-import { agendarAvisosDeConsulta, aoTocarNaNotificacao, renovarLembretes } from '../lib/notificacoes'
+import { agendarAvisosDeConsulta, aoTocarNaNotificacao, avisarMensagem, renovarLembretes } from '../lib/notificacoes'
+import { toast } from 'sonner'
 import { Camera, Droplets, House, LayoutGrid, Salad, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
@@ -14,7 +15,7 @@ import { TestModeBadge } from '../components/ui/TestModeBadge'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { useAuth } from '../data/auth'
 import { useProfile } from '../data/profile'
-import { useAppData } from '../data/store'
+import { useAppData, quandoChegarMensagem } from '../data/store'
 import { asset } from '../lib/asset'
 
 const tabs: { id: MainScreen; label: string; icon: LucideIcon }[] = [
@@ -58,6 +59,17 @@ export function PatientAreaPage() {
     [setSearchParams, addPatientLog, patientId],
   )
   useEffect(() => void renovarLembretes().catch(() => undefined), [])
+
+  // Resposta da nutricionista: notificação no celular se o app não está na frente; senão, um aviso na tela.
+  const nomeDaNutri = useProfile(patients.find((p) => p.id === patientId)?.ownerId).shortName
+  useEffect(() => {
+    quandoChegarMensagem((m) => {
+      if (m.author !== 'nutricionista' || m.patientId !== patientId) return
+      if (document.visibilityState === 'hidden') void avisarMensagem(nomeDaNutri, m.text).catch(() => undefined)
+      else if (new URLSearchParams(window.location.search).get('aba') !== 'contato') toast(`💬 ${nomeDaNutri}: ${m.text.slice(0, 80)}`, { action: { label: 'Abrir', onClick: () => setSearchParams({ aba: 'contato' }) } })
+    })
+    return () => quandoChegarMensagem(undefined)
+  }, [patientId, nomeDaNutri, setSearchParams])
   const minhasConsultas = useMemo(
     () => appointments.filter((a) => a.patientId === patientId && (a.status === 'agendada' || a.status === 'confirmada')).map((a) => ({ id: a.id, start: a.start, mode: a.mode })),
     [appointments, patientId],

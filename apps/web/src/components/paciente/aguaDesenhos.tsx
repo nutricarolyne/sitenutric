@@ -1,76 +1,100 @@
-// Desenhos da hidratação: copos e garrafa no mesmo traço dos ícones do app (sem emoji).
-// A água é desenhada por dentro, na altura do nível, recortada pelo próprio recipiente.
+// Ilustrações da hidratação (sem emoji): copos de vidro e garrafinha, com a água em degradê,
+// brilho do vidro e a superfície da água. A água é recortada pelo formato do próprio recipiente.
 import { useId } from 'react'
 
 export type Recipiente = 'copo-pequeno' | 'copo' | 'copo-grande' | 'garrafa'
 
-// Contorno de cada recipiente numa caixa 48 x 48.
-const contornos: Record<Recipiente, string> = {
-  'copo-pequeno': 'M15 18 H33 L31 40 Q30.8 42 28.8 42 H19.2 Q17.2 42 17 40 Z',
-  copo: 'M13 10 H35 L32.5 40 Q32.3 42.5 29.8 42.5 H18.2 Q15.7 42.5 15.5 40 Z',
-  'copo-grande': 'M11 6 H37 L34 41 Q33.8 44 30.8 44 H17.2 Q14.2 44 14 41 Z',
-  garrafa: 'M20.5 4 H27.5 V9 Q27.5 11 29.5 12.5 Q34 15.5 34 21 V41 Q34 44.5 30.5 44.5 H17.5 Q14 44.5 14 41 V21 Q14 15.5 18.5 12.5 Q20.5 11 20.5 9 Z',
+interface Forma {
+  /** Contorno do recipiente numa caixa 48 x 48. */
+  corpo: string
+  /** Topo e fundo do espaço da água. */
+  topo: number
+  fundo: number
+  /** Borda de cima (elipse do vidro): centro x, y e raio horizontal. */
+  borda?: [number, number, number]
 }
-// Altura útil (topo e fundo do líquido) de cada recipiente.
-const alturas: Record<Recipiente, [number, number]> = {
-  'copo-pequeno': [20, 42],
-  copo: [12, 42.5],
-  'copo-grande': [8, 44],
-  garrafa: [14, 44.5],
+
+const formas: Record<Recipiente, Forma> = {
+  'copo-pequeno': { corpo: 'M14 17 H34 L31.6 40.5 Q31.3 43 28.8 43 H19.2 Q16.7 43 16.4 40.5 Z', topo: 19, fundo: 43, borda: [24, 17, 10] },
+  copo: { corpo: 'M12 9 H36 L33.2 40.8 Q32.9 43.5 30.2 43.5 H17.8 Q15.1 43.5 14.8 40.8 Z', topo: 11, fundo: 43.5, borda: [24, 9, 12] },
+  'copo-grande': { corpo: 'M10 5 H38 L34.8 41.5 Q34.5 44.5 31.5 44.5 H16.5 Q13.5 44.5 13.2 41.5 Z', topo: 7, fundo: 44.5, borda: [24, 5, 14] },
+  garrafa: { corpo: 'M20 9.5 H28 V11.5 Q28 13 30 14.5 Q34.5 17.5 34.5 23 V41 Q34.5 45 30.5 45 H17.5 Q13.5 45 13.5 41 V23 Q13.5 17.5 18 14.5 Q20 13 20 11.5 Z', topo: 15, fundo: 45 },
+}
+
+function Gradientes({ id }: { id: string }) {
+  return (
+    <defs>
+      <linearGradient id={`${id}-agua`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#b9e2f8" />
+        <stop offset="1" stopColor="#4fa3d9" />
+      </linearGradient>
+      <linearGradient id={`${id}-vidro`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#eef8fd" />
+        <stop offset=".5" stopColor="#ffffff" />
+        <stop offset="1" stopColor="#e3f1fa" />
+      </linearGradient>
+    </defs>
+  )
 }
 
 /** Copo ou garrafa com um pouco de água, para os botões de quantidade. */
-export function DesenhoRecipiente({ tipo, nivel = 0.6, className = '' }: { tipo: Recipiente; nivel?: number; className?: string }) {
-  const id = useId()
-  const [topo, fundo] = alturas[tipo]
-  const y = fundo - (fundo - topo) * Math.max(0, Math.min(1, nivel))
+export function DesenhoRecipiente({ tipo, nivel = 0.62, className = '' }: { tipo: Recipiente; nivel?: number; className?: string }) {
+  const id = useId().replace(/:/g, '')
+  const f = formas[tipo]
+  const y = f.fundo - (f.fundo - f.topo) * Math.max(0, Math.min(1, nivel))
   return (
     <svg viewBox="0 0 48 48" className={className} aria-hidden fill="none">
-      <defs>
-        <clipPath id={id}>
-          <path d={contornos[tipo]} />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${id})`}>
-        <rect x="0" y={y} width="48" height="48" className="fill-sky-300/70" />
-        <path d={`M0 ${y} Q12 ${y - 1.6} 24 ${y} T48 ${y} V${y + 2} H0 Z`} className="fill-sky-200/80" />
+      <Gradientes id={id} />
+      <clipPath id={`${id}-recorte`}>
+        <path d={f.corpo} />
+      </clipPath>
+      <path d={f.corpo} fill={`url(#${id}-vidro)`} />
+      <g clipPath={`url(#${id}-recorte)`}>
+        <rect x="0" y={y} width="48" height="48" fill={`url(#${id}-agua)`} />
+        <ellipse cx="24" cy={y} rx="16" ry="1.6" fill="#d9f0fc" />
+        <rect x={tipo === 'garrafa' ? 16.5 : 15.5} y={f.topo + 2} width="2.4" height={f.fundo - f.topo - 6} rx="1.2" fill="#ffffff" opacity=".7" />
       </g>
-      <path d={contornos[tipo]} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      {tipo === 'garrafa' && <path d="M19.5 4 H28.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />}
+      <path d={f.corpo} stroke="#8fbfdd" strokeWidth="1.4" strokeLinejoin="round" />
+      {f.borda && <ellipse cx={f.borda[0]} cy={f.borda[1]} rx={f.borda[2]} ry="1.6" fill="#f4fbff" stroke="#8fbfdd" strokeWidth="1.2" />}
+      {tipo === 'garrafa' && (
+        <>
+          <rect x="18.5" y="3.5" width="11" height="6.5" rx="2" fill="#a14d5a" />
+          <rect x="18.5" y="7" width="11" height="1.2" fill="#6f3340" opacity=".5" />
+          <rect x="13.5" y="27" width="21" height="7" fill="#fbeee9" opacity=".9" />
+          <path d="M20 30.5 Q22 28.6 24 30.5 T28 30.5" stroke="#a14d5a" strokeWidth="1.1" strokeLinecap="round" />
+        </>
+      )}
     </svg>
   )
 }
 
 /** Copo grande que enche conforme a água do dia. `nivel` vai de 0 a 1. */
 export function CopoDoDia({ nivel, className = '' }: { nivel: number; className?: string }) {
-  const id = useId()
+  const id = useId().replace(/:/g, '')
   const n = Math.max(0, Math.min(1, nivel))
-  const topo = 14
-  const fundo = 112
+  const topo = 16
+  const fundo = 114
   const y = fundo - (fundo - topo) * n
-  const corpo = 'M14 8 H106 L96 108 Q95 116 87 116 H33 Q25 116 24 108 Z'
+  const corpo = 'M12 10 H108 L97.5 108 Q96.6 117 87.5 117 H32.5 Q23.4 117 22.5 108 Z'
   return (
     <svg viewBox="0 0 120 124" className={className} aria-hidden fill="none">
-      <defs>
-        <clipPath id={id}>
-          <path d={corpo} />
-        </clipPath>
-        <linearGradient id={`${id}-agua`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9fd3f0" />
-          <stop offset="1" stopColor="#5aa9d6" />
-        </linearGradient>
-      </defs>
-      <path d={corpo} className="fill-brand-50" />
-      <g clipPath={`url(#${id})`}>
-        <g style={{ transform: `translateY(${y}px)`, transition: 'transform 600ms cubic-bezier(.2,.8,.2,1)' }}>
+      <Gradientes id={id} />
+      <clipPath id={`${id}-recorte`}>
+        <path d={corpo} />
+      </clipPath>
+      <path d={corpo} fill={`url(#${id}-vidro)`} />
+      <g clipPath={`url(#${id}-recorte)`}>
+        <g style={{ transform: `translateY(${y}px)`, transition: 'transform 700ms cubic-bezier(.2,.8,.2,1)' }}>
           <path d="M-60 0 Q-45 -5 -30 0 T0 0 T30 0 T60 0 T90 0 T120 0 T150 0 T180 0 V130 H-60 Z" fill={`url(#${id}-agua)`} className="agua-onda" />
-          <circle cx="44" cy="40" r="2.4" fill="#ffffff" opacity=".55" />
-          <circle cx="70" cy="62" r="1.8" fill="#ffffff" opacity=".5" />
-          <circle cx="58" cy="24" r="1.4" fill="#ffffff" opacity=".6" />
+          <path d="M-60 0 Q-45 -5 -30 0 T0 0 T30 0 T60 0 T90 0 T120 0 T150 0 T180 0" stroke="#e1f4fe" strokeWidth="2" className="agua-onda" />
+          <circle cx="46" cy="30" r="2.6" fill="#ffffff" opacity=".6" />
+          <circle cx="72" cy="52" r="1.9" fill="#ffffff" opacity=".55" />
+          <circle cx="60" cy="18" r="1.4" fill="#ffffff" opacity=".7" />
         </g>
+        <rect x="28" y="20" width="6" height="84" rx="3" fill="#ffffff" opacity=".55" transform="rotate(-5 31 62)" />
       </g>
-      <path d={corpo} stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M30 22 L36 98" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity=".45" />
+      <path d={corpo} stroke="#8fbfdd" strokeWidth="2.4" strokeLinejoin="round" />
+      <ellipse cx="60" cy="10" rx="48" ry="4" fill="#f4fbff" stroke="#8fbfdd" strokeWidth="2.2" />
     </svg>
   )
 }

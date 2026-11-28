@@ -93,6 +93,7 @@ function Sidebar() {
   const { account, logout } = useAuth()
   const profile = useProfile(account?.id)
   const unseen = useUnseenDiary()
+  const unread = useUnreadMessages()
 
   return (
     <aside className={sidebarClass}>
@@ -111,6 +112,11 @@ function Sidebar() {
                   {to === '/diario' && unseen > 0 && (
                     <span className={sideCountClass} aria-label={`${unseen} novos`}>
                       {unseen}
+                    </span>
+                  )}
+                  {to === '/mensagens' && unread > 0 && (
+                    <span className={sideCountClass} aria-label={`${unread} mensagens não lidas`}>
+                      {unread}
                     </span>
                   )}
                 </NavLink>
@@ -139,10 +145,17 @@ function Sidebar() {
 }
 
 /** No celular cabem 6 itens: as seções "em breve" aparecem só no menu do computador. */
+/** Mensagens das pacientes que a nutricionista ainda não leu. */
+function useUnreadMessages() {
+  const { messages } = useAppData()
+  return messages.filter((m) => m.author === 'paciente' && !m.readAt).length
+}
+
 const mobileItems = navItems.filter((item) => !item.comingSoon)
 
 function MobileNav() {
   const unseen = useUnseenDiary()
+  const unread = useUnreadMessages()
   return (
     <nav
       aria-label="Principal"
@@ -160,6 +173,7 @@ function MobileNav() {
           </span>
           {shortLabel ?? label}
           {to === '/diario' && unseen > 0 && <span className="absolute top-0.5 right-[calc(50%-1.25rem)] size-2 rounded-full bg-brand-700 ring-2 ring-surface" aria-label={`${unseen} novos`} />}
+          {to === '/mensagens' && unread > 0 && <span className="absolute top-0.5 right-[calc(50%-1.25rem)] size-2 rounded-full bg-brand-700 ring-2 ring-surface" aria-label={`${unread} mensagens não lidas`} />}
         </NavLink>
       ))}
     </nav>

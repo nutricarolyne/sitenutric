@@ -1,18 +1,17 @@
 import { formatDate, formatTime } from '@nutri/nucleo/dates'
-import { dayKey, logsOf, waterGoalFromPlan, waterOn } from '@nutri/nucleo/paciente'
+import { dayKey, logsOf, myWaterGoal, waterGoalFromPlan, waterOn } from '@nutri/nucleo/paciente'
+import { CopoDoDia } from './aguaDesenhos'
 import { upcomingAppointments } from '@nutri/nucleo/selectors'
-import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { parseISO } from 'date-fns'
-import { ArrowRight, CalendarDays, Camera, Droplets, MessageCircle, ShoppingBasket, Smartphone } from 'lucide-react'
+import { ArrowRight, CalendarDays, Camera, MessageCircle, ShoppingBasket, Smartphone } from 'lucide-react'
 import { Link } from 'react-router'
-import { contact } from '../../config/site'
 import { useAppData } from '../../data/store'
 import { isInstalled } from '../../lib/installApp'
 import { buttonClass } from '../ui/Button'
 import { MealIcon, Panel, PanelTitle, Progress, type PatientScreenProps } from './shared'
 
 export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps) {
-  const { appointments, patientLogs } = useAppData()
+  const { appointments, patientLogs, messages } = useAppData()
   const today = dayKey()
   const firstName = patient.name.replace(/\s*\(demo\)\s*/i, '').split(' ')[0]
   const next = upcomingAppointments(appointments, new Date()).find((a) => a.patientId === patient.id)
@@ -20,7 +19,8 @@ export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps)
   const done = new Set(logsOf(patientLogs, patient.id, 'refeicao').filter((log) => log.date === today).map((log) => log.data.sectionId))
   const water = waterOn(patientLogs, patient.id, today)
   const goal = waterGoalFromPlan(diet)
-  const whatsapp = whatsappLink(profile.phone ?? contact.phone, `Olá, ${profile.shortName}! Aqui é a ${firstName}.`)
+  const metaAgua = myWaterGoal(patientLogs, patient.id) ?? goal?.ml
+  const naoLidas = messages.filter((m) => m.patientId === patient.id && m.author === 'nutricionista' && !m.readAt).length
 
   return (
     <div className="grid gap-4">
@@ -89,11 +89,24 @@ export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps)
       </Panel>
 
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => go('agua')} className="cursor-pointer rounded-3xl bg-surface p-4 text-left shadow-card ring-1 ring-line ring-inset">
-          <Droplets className="size-6 text-brand-700" aria-hidden />
-          <p className="mt-2 text-xs font-bold tracking-wide text-muted uppercase">Hidratação</p>
-          <p className="font-bold">{(water / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L hoje</p>
-          {goal && <p className="text-xs text-muted">Meta: {goal.label}</p>}
+        <button type="button" onClick={() => go('agua')} className="flex cursor-pointer flex-col rounded-3xl bg-surface p-4 text-left shadow-card ring-1 ring-line ring-inset">
+          <span className="flex items-start justify-between gap-2">
+            <span>
+              <p className="text-xs font-bold tracking-wide text-muted uppercase">Hidratação</p>
+              <p className="font-bold">{(water / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L hoje</p>
+            </span>
+            <CopoDoDia nivel={metaAgua ? water / metaAgua : 0} className="h-12 w-11 shrink-0 text-brand-700" />
+          </span>
+          {metaAgua ? (
+            <>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-50">
+                <div className="h-full rounded-full bg-sky-400 transition-[width] duration-500" style={{ width: `${Math.min(100, (water / metaAgua) * 100)}%` }} />
+              </div>
+              <p className="mt-1 text-xs text-muted">Meta: {(metaAgua / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L</p>
+            </>
+          ) : (
+            <p className="text-xs text-muted">Toque para registrar.</p>
+          )}
         </button>
         <button type="button" onClick={() => go('diario')} className="cursor-pointer rounded-3xl bg-surface p-4 text-left shadow-card ring-1 ring-line ring-inset">
           <Camera className="size-6 text-brand-700" aria-hidden />
@@ -107,12 +120,13 @@ export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps)
           <p className="font-bold">Minha lista</p>
           <p className="text-xs text-muted">Com os itens do plano.</p>
         </button>
-        <a href={whatsapp} target="_blank" rel="noreferrer" className="rounded-3xl bg-surface p-4 text-left shadow-card ring-1 ring-line ring-inset">
+        <button type="button" onClick={() => go('contato')} className="relative cursor-pointer rounded-3xl bg-surface p-4 text-left shadow-card ring-1 ring-line ring-inset">
           <MessageCircle className="size-6 text-brand-700" aria-hidden />
-          <p className="mt-2 text-xs font-bold tracking-wide text-muted uppercase">Contato</p>
+          {naoLidas > 0 && <span className="absolute top-3 right-3 flex size-6 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white" aria-label={`${naoLidas} mensagens novas`}>{naoLidas}</span>}
+          <p className="mt-2 text-xs font-bold tracking-wide text-muted uppercase">Mensagens</p>
           <p className="font-bold">Falar com a {profile.shortName}</p>
-          <p className="text-xs text-muted">Pelo WhatsApp.</p>
-        </a>
+          <p className="text-xs text-muted">{naoLidas ? 'Você tem resposta nova.' : 'Pelo chat do app.'}</p>
+        </button>
       </div>
 
       {!isInstalled() && (

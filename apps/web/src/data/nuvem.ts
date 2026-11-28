@@ -1,6 +1,6 @@
 import { isUuid, newId } from '@nutri/nucleo/ids'
 import { defaultAgenda } from '@nutri/nucleo/paciente'
-import type { Account, AgendaSettings, Appointment, AppointmentStatus, FinanceEntry, FoodItem, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, SectionTemplate } from '@nutri/nucleo/types'
+import type { Account, AgendaSettings, Appointment, ChatMessage, AppointmentStatus, FinanceEntry, FoodItem, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, SectionTemplate } from '@nutri/nucleo/types'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { format } from 'date-fns'
 import { BASE } from '../lib/asset'
@@ -226,6 +226,15 @@ const logFrom = (row: Row): PatientLog => ({
   data: row.dados as PatientLog['data'],
   createdAt: row.criado_em as string,
 })
+export const mensagemDe = (row: Row): ChatMessage => ({
+  id: row.id as string,
+  patientId: row.paciente_id as string,
+  author: row.autor as ChatMessage['author'],
+  text: row.texto as string,
+  createdAt: row.criada_em as string,
+  readAt: (row.lida_em as string | null) ?? undefined,
+})
+
 const logRow = (l: PatientLog) => ({ id: l.id, paciente_id: l.patientId, tipo: l.kind, dia: l.date, dados: l.data, criado_em: l.createdAt })
 
 function accountFrom(row: Row, patients: Row[]): Account {
@@ -257,7 +266,7 @@ async function all(table: string, order?: string) {
 
 /** Carrega tudo o que esta conta pode ver. As regras do banco decidem o que vem. */
 export async function carregar(): Promise<State> {
-  const [perfis, pacientes, anotacoes, consultas, dietas, modelos, alimentos, diario, config, registros, documentos, materiais, lancamentos] = await Promise.all([
+  const [perfis, pacientes, anotacoes, consultas, dietas, modelos, alimentos, diario, config, registros, documentos, materiais, lancamentos, mensagens] = await Promise.all([
     all('perfis'),
     all('pacientes', 'nome'),
     all('anotacoes_internas'),
@@ -271,6 +280,7 @@ export async function carregar(): Promise<State> {
     all('documentos', 'criado_em'),
     all('materiais', 'atualizado_em'),
     all('lancamentos', 'vencimento'),
+    all('mensagens', 'criada_em'),
   ])
 
   nutriAtual = (perfis.find((p) => p.papel === 'nutricionista')?.id as string) ?? DEFAULT_NUTRITIONIST_ID
@@ -305,6 +315,7 @@ export async function carregar(): Promise<State> {
     documents: documentos.map(documentFrom).reverse(),
     materials: materiais.map(materialFrom).reverse(),
     entries: lancamentos.map(entryFrom),
+    messages: mensagens.map(mensagemDe),
     settings,
   }
 }
@@ -417,6 +428,13 @@ export async function gravar(before: State, after: State) {
   }
 
   await apply('registros', diff(before.patientLogs, after.patientLogs), logRow)
+
+  // Mensagens: novas entram; depois só muda a marca de lida (o texto não se edita).
+  const msgs = diff(before.messages, after.messages)
+  if (msgs.added.length) ok(await nuvem!.from('mensagens').insert(msgs.added.filter((m) => isUuid(m.id)).map((m) => ({ id: m.id, paciente_id: m.patientId, autor: m.author, texto: m.text, criada_em: m.createdAt }))))
+  const lidas = msgs.changed.filter((m) => m.readAt && isUuid(m.id))
+  if (lidas.length) ok(await nuvem!.from('mensagens').update({ lida_em: lidas[0].readAt }).in('id', lidas.map((m) => m.id)))
+  for (const m of msgs.removed.filter((item) => isUuid(item.id))) ok(await nuvem!.from('mensagens').delete().eq('id', m.id))
 
   const settings: ['patientSignUp' | 'mealAnalysis', string][] = [
     ['patientSignUp', 'cadastro_pacientes'],
@@ -590,4 +608,14 @@ export async function aparenciaPublica() {
 }
 export async function salvarAparencia(paleta: string, tema: string) {
   ok(await nuvem!.from('configuracoes').upsert({ chave: 'aparencia', valor: { paleta, tema }, atualizado_em: new Date().toISOString() }))
+}
+
+/** Mensagens novas chegam na hora (Realtime). Devolve a função que para de ouvir. */
+export function ouvirMensagens(aoChegar: (mensagem: ChatMessage) => void, aoMudar: (mensagem: ChatMessage) => void) {
+  const canal = nuvem!
+    .channel('mensagens')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensagens' }, (payload) => aoChegar(mensagemDe(payload.new as Row)))
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mensagens' }, (payload) => aoMudar(mensagemDe(payload.new as Row)))
+    .subscribe()
+  return () => void nuvem!.removeChannel(canal)
 }
