@@ -1,0 +1,19 @@
+{
+  "name": "@nutri/celular",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "App de celular (Android) com o Capacitor: empacota as mesmas telas do site (apps/web).",
+  "scripts": {
+    "site": "npm run build -w @nutri/web",
+    "sincronizar": "cap sync android",
+    "abrir": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

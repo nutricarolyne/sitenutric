@@ -3,6 +3,7 @@ import type { Account, Appointment, AppointmentStatus, FoodItem, MealLog, MealPl
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { format } from 'date-fns'
 import { BASE } from '../lib/asset'
+import { noApp, SITE_PUBLICO } from '../lib/nativo'
 import { DEFAULT_NUTRITIONIST_ID } from './accounts'
 import { seedFoods } from './foods'
 import { seedPlans, seedSectionTemplates } from './mock'
@@ -22,7 +23,7 @@ export const nuvem: SupabaseClient | null =
 export const conectado = nuvem !== null
 
 /** Endereço completo de uma página do site, para os links dos e-mails. */
-export const linkDoSite = (path: string) => `${window.location.origin}${BASE}${path.replace(/^\//, '')}`
+export const linkDoSite = (path: string) => `${noApp ? SITE_PUBLICO : `${window.location.origin}${BASE}`}${path.replace(/^\//, '')}`
 
 const TERMOS_VERSAO = '2026-11'
 

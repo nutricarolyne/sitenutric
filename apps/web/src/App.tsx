@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
+import { noApp } from './lib/nativo'
 import { AdminLayout } from './components/admin/AdminLayout'
 import { AppLayout } from './components/layout/AppLayout'
 import { navItems } from './config/navigation'
@@ -36,7 +37,8 @@ export function App() {
   return (
     <Routes>
       {/* Telas abertas. */}
-      <Route index element={<LandingPage />} />
+      {/* No app Android, abre direto no login (que leva para a área de quem já entrou). */}
+      <Route index element={noApp ? <Navigate to="/login" replace /> : <LandingPage />} />
       <Route path="login" element={<LoginPage />} />
       <Route path="criar-conta" element={<SignUpPage />} />
       <Route path="app/:sistema?" element={<AppInstallPage />} />
