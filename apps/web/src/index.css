@@ -151,6 +151,20 @@ body {
   }
 }
 
+/* Página inicial no tema claro da paleta Rosé: tons da identidade da Carolyne.
+   Botões e títulos em #c1767f; o destaque "acolhimento" e as frases na mesma cor em #e8b0a5.
+   O painel, o tema escuro e as outras paletas continuam com os tokens do @theme. */
+html:not([data-theme='dark']):not([data-palette]) .landing-page {
+  --color-fill: #c1767f;
+  --color-fill-hover: #ad6570;
+  --color-brand-900: #c1767f;
+  --color-brand-700: #e8b0a5;
+}
+
+html:not([data-theme='dark']):not([data-palette]) .landing-page :focus-visible {
+  outline-color: #c1767f;
+}
+
 dialog::backdrop {
   background: rgb(60 30 38 / 0.45);
   backdrop-filter: blur(2px);
