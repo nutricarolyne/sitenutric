@@ -12,6 +12,7 @@ import { EvolutionChart } from '../components/patients/EvolutionChart'
 import { PatientFormModal } from '../components/patients/PatientFormModal'
 import { patientStatusBadge } from '../components/patients/patientStatus'
 import { AnswersTab } from '../components/prontuario/AnswersTab'
+import { AppLogsTab } from '../components/prontuario/AppLogsTab'
 import { AnthropometryTab } from '../components/prontuario/AnthropometryTab'
 import { BowelTab } from '../components/prontuario/BowelTab'
 import { CadastroTab } from '../components/prontuario/CadastroTab'
@@ -43,6 +44,7 @@ const baseTabs = [
   { id: 'evolucao', label: 'Evolução' },
   { id: 'plano', label: 'Plano Alimentar' },
   { id: 'diario', label: 'Diário Alimentar' },
+  { id: 'app', label: 'Registros do app' },
   { id: 'consultas', label: 'Consultas' },
 ]
 
@@ -216,6 +218,7 @@ export function PatientDetailPage() {
       {tab === 'evolucao' && <EvolutionTab patient={patient} />}
       {tab === 'plano' && <PlanTab patient={patient} />}
       {tab === 'diario' && <DiaryTab patient={patient} />}
+      {tab === 'app' && <AppLogsTab patient={patient} />}
       {tab === 'consultas' && <SectionCard title="Consultas">{appointmentList}</SectionCard>}
       {tab === 'questionario' && <AnswersTab patient={patient} />}
 
