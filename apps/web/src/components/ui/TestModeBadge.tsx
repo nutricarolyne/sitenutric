@@ -1,7 +1,9 @@
 import { FlaskConical } from 'lucide-react'
+import { conectado } from '../../data/nuvem'
 
 /** Lembra, em toda tela com dados, que o site ainda roda com dados de exemplo e sem servidor. */
 export function TestModeBadge() {
+  if (conectado) return null
   return (
     <span
       title="Modo de teste: os dados ficam só neste navegador. Use apenas dados fictícios."

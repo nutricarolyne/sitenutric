@@ -1,5 +1,21 @@
 # Acessos de teste
 
+## Site publicado (com o banco)
+
+Em https://nutricarolyne.github.io/sitenutric/login as contas são as do Supabase:
+
+| Conta | E-mail | Depois de entrar |
+|---|---|---|
+| Carolyne (nutricionista) | carolynepereira.consultorio@gmail.com | Painel da nutricionista |
+| Admin | admin@nutri.com | Painel de administração |
+| Ana Beatriz (paciente demo, dados fictícios) | ana.beatriz@teste.com | Área da paciente |
+
+As senhas foram criadas pelo Miguel no Supabase e não ficam anotadas aqui. Para trocar: "Esqueceu a senha?" no login, ou no Supabase em Authentication → Users → na conta → mudar a senha.
+
+## Modo de teste (sem o banco)
+
+Vale quando o site roda sem `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
+
 Contas fictícias, válidas apenas no modo de teste. Não use estas senhas em outro lugar. Na publicação, estas contas devem ser removidas.
 
 Entre em `/login`.

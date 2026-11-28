@@ -1,7 +1,9 @@
 import { formatCpf } from '@nutri/nucleo/cpf'
 import { formatShortDate } from '@nutri/nucleo/dates'
 import type { Account, AccountRole, AccountStatus, Patient } from '@nutri/nucleo/types'
-import { Ban, Check, RotateCcw, Trash2, X } from 'lucide-react'
+import { Ban, Check, KeyRound, RotateCcw, Trash2, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { conectado, enviarLinkDeSenha } from '../../data/nuvem'
 import { useAppData } from '../../data/store'
 import { Badge, type BadgeTone } from '../ui/Badge'
 import { useConfirm } from '../ui/ConfirmDialog'
@@ -33,6 +35,17 @@ function AccountActions({ account, self, patients }: { account: Account; self: b
     void confirm({ title, message, confirmLabel, danger: true }).then((ok) => ok && action())
 
   const items: RowMenuItem[] = [
+    ...(conectado
+      ? [
+          {
+            label: 'Enviar link de nova senha',
+            icon: KeyRound,
+            disabledReason: self ? 'Para a sua conta, use “Esqueceu a senha?” no login.' : undefined,
+            onSelect: () =>
+              void enviarLinkDeSenha(account.email).then((problem) => (problem ? toast.error(problem) : toast.success(`Link de nova senha enviado para ${account.email}`))),
+          },
+        ]
+      : []),
     {
       label: 'Aprovar',
       icon: Check,

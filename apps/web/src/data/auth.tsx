@@ -1,10 +1,13 @@
 import type { Account } from '@nutri/nucleo/types'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import * as servidor from './nuvem'
+import { conectado } from './nuvem'
 import { onOtherTabChange, readItem, removeItem, writeItem } from './storage'
-import { useAppData } from './store'
+import { useAppData, useStore } from './store'
 
-// Login do modo de teste: organiza as telas, mas não protege dados. A proteção real depende do servidor.
+// Login. Com o Supabase ligado, a senha é conferida no servidor e a sessão é a dele.
+// No modo de teste, o login organiza as telas mas não protege dados.
 
 const SESSION_KEY = 'painel-carolyne-sessao'
 /** Depois disso, a pessoa precisa entrar de novo. */
@@ -13,7 +16,10 @@ export const WAITING_PATH = '/aguardando-aprovacao'
 
 interface Auth {
   account: Account | null
-  login: (email: string, password: string) => { account: Account } | { error: string }
+  /** Devolve a mensagem de erro, ou null se entrou. */
+  login: (email: string, password: string) => Promise<string | null>
+  /** false enquanto a sessão e os dados ainda estão chegando do servidor. */
+  ready: boolean
   /** Entra direto com uma conta que acabou de ser criada. */
   startSession: (account: Account) => void
   logout: () => void
@@ -54,6 +60,40 @@ function closeSession() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  return conectado ? <CloudAuth>{children}</CloudAuth> : <LocalAuth>{children}</LocalAuth>
+}
+
+function CloudAuth({ children }: { children: ReactNode }) {
+  const { accounts } = useAppData()
+  const { sessionUserId, ready } = useStore()
+
+  const current = sessionUserId ? accounts.find((account) => account.id === sessionUserId) : undefined
+  const blocked = current !== undefined && !canEnter(current)
+
+  // Conta bloqueada não fica com a sessão aberta.
+  useEffect(() => {
+    if (blocked) void servidor.nuvem!.auth.signOut()
+  }, [blocked])
+
+  const value = useMemo<Auth>(
+    () => ({
+      account: current && !blocked ? current : null,
+      ready: sessionUserId !== undefined && ready,
+      login: (email, password) => servidor.entrar(email, password),
+      startSession() {
+        // A sessão já foi aberta pelo cadastro no servidor.
+      },
+      logout() {
+        void servidor.nuvem!.auth.signOut()
+      },
+    }),
+    [current, blocked, sessionUserId, ready],
+  )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+function LocalAuth({ children }: { children: ReactNode }) {
   const { accounts } = useAppData()
   const [session, setSession] = useState(() => parseSession(readItem(SESSION_KEY)))
 
@@ -71,13 +111,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = accounts.find((account) => account.id === session?.id)
     return {
       account: current && canEnter(current) ? current : null,
-      login(email, password) {
+      ready: true,
+      async login(email, password) {
         const account = accounts.find((item) => item.email === email.trim().toLowerCase() && item.password === password)
-        if (!account) return { error: 'E-mail ou senha incorretos.' }
-        if (account.status === 'recusado') return { error: 'Este cadastro não foi aprovado.' }
-        if (account.status === 'bloqueado') return { error: 'Esta conta está bloqueada.' }
+        if (!account) return 'E-mail ou senha incorretos.'
+        if (account.status === 'recusado') return 'Este cadastro não foi aprovado.'
+        if (account.status === 'bloqueado') return 'Esta conta está bloqueada.'
         setSession(openSession(account.id))
-        return { account }
+        return null
       },
       startSession(account) {
         setSession(openSession(account.id))
@@ -105,9 +146,20 @@ export function homeFor(account: Account) {
 
 /** Sem login vai para a entrada; com a conta errada ou ainda em aprovação volta para a própria área. */
 export function RequireRole({ role }: { role?: Account['role'] }) {
-  const { account } = useAuth()
+  const { account, ready } = useAuth()
   const location = useLocation()
+  if (!ready) return <Loading />
   if (!account) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (account.status === 'pendente' || (role && account.role !== role)) return <Navigate to={homeFor(account)} replace />
   return <Outlet />
+}
+
+/** Enquanto a sessão e os dados chegam do servidor. */
+export function Loading({ label = 'Carregando…' }: { label?: string }) {
+  return (
+    <div role="status" className="flex min-h-dvh items-center justify-center gap-3 text-sm text-muted">
+      <span className="size-5 animate-spin rounded-full border-2 border-brand-300 border-t-brand-700" aria-hidden />
+      {label}
+    </div>
+  )
 }

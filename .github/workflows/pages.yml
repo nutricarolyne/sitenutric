@@ -1,6 +1,7 @@
 # Publica o site no GitHub Pages a cada push na main.
 # Endereço: https://<dono>.github.io/<repositório>/ (hoje nutricarolyne.github.io/sitenutric/).
-# No Pages não há servidor: o site roda em modo de teste, com os dados no navegador de quem usa.
+# O banco é o Supabase. O endereço e a chave publishable (pública) vêm das variáveis do repositório
+# (Settings → Secrets and variables → Actions → Variables). Sem elas, o site volta ao modo de teste.
 name: Publicar no GitHub Pages
 
 on:
@@ -33,6 +34,8 @@ jobs:
         env:
           # O site fica dentro de /<repositório>/, e não na raiz do domínio.
           BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Abrir qualquer endereço do site (/login, /painel...)
         # O Pages devolve 404.html para caminhos que não são arquivos; com uma cópia do app, as rotas funcionam.
         run: cp apps/web/dist/index.html apps/web/dist/404.html

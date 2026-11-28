@@ -8,6 +8,8 @@ Banco de dados, login e arquivos privados do site. Projeto `nutricarolynepereira
 |---|---|
 | `migrations/` | A estrutura do banco, em ordem de data. Já aplicada no projeto. |
 | `testes/` | Testes das regras de acesso. Rodam sem deixar nada gravado. |
+| `emails/` | Modelos dos e-mails do login com a identidade da Carolyne. |
+| `contas-iniciais.sql` | Papéis das contas da Carolyne, do admin e da Ana demo, e a ficha demo. |
 
 ## O que a estrutura faz
 
@@ -31,16 +33,23 @@ Abra `testes/testes-de-acesso.sql`, cole no **SQL Editor** do Supabase e clique 
 
 Rodado em 28/11/2026 no projeto real: **22 de 22**. O banco ficou vazio depois.
 
-## Primeiro acesso da Carolyne
+## Contas iniciais (criadas em 28/11/2026)
 
-Depois que ela criar a conta no site, rode no SQL Editor (trocando o e-mail):
+| Conta | E-mail | Papel |
+|---|---|---|
+| Carolyne | carolynepereira.consultorio@gmail.com | nutricionista (CRN9 30224) |
+| Admin | admin@nutri.com | admin |
+| Ana Beatriz (demo) | ana.beatriz@teste.com | paciente, com ficha fictícia para testes |
+
+As senhas foram definidas pelo Miguel no painel do Supabase e não ficam no repositório.
+
+Como foi feito: as contas foram criadas em **Authentication → Users → Add user → Create new user** (com "Auto confirm user"). Depois `contas-iniciais.sql` foi rodado no **SQL Editor**: ele define o papel de cada conta e monta a ficha demo da Ana (medidas, exames, intestino, anotações internas e duas consultas). Pode rodar de novo sem duplicar nada.
+
+Para promover outra conta depois:
 
 ```sql
-update public.perfis set papel = 'nutricionista', nome = 'Carolyne Pereira', nome_curto = 'Carolyne', crn = 'CRN9 30224'
-where id = (select id from auth.users where email = 'EMAIL-DA-CAROL');
+update public.perfis set papel = 'admin' where id = (select id from auth.users where email = 'EMAIL');
 ```
-
-E para o admin técnico: `update public.perfis set papel = 'admin' where id = (select id from auth.users where email = 'EMAIL-DO-ADMIN');`
 
 ## Avisos do Security Advisor que ficam
 
@@ -52,9 +61,10 @@ E para o admin técnico: `update public.perfis set papel = 'admin' where id = (s
 - **URL e chave publishable/anon:** vão no site (`apps/web/.env.local`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`). São públicas por natureza; quem protege os dados são as regras acima.
 - **Chave secret/service_role e senha do banco:** nunca no site, no GitHub ou no chat.
 
-## O que falta (próxima etapa)
+## O que falta
 
-- Ligar as telas do site ao Supabase (hoje elas ainda usam os dados do navegador).
-- E-mail próprio para confirmação de cadastro e recuperação de senha (o envio padrão do Supabase tem limite baixo).
+- E-mail próprio (SMTP) para confirmação de cadastro e recuperação de senha. O envio padrão do Supabase só chega a quem é da equipe do projeto. Os modelos com a identidade da Carolyne estão em `emails/`.
 - Login com Google e Apple (precisa das contas de desenvolvedor).
 - Backup diário: só no plano Pro.
+
+O site já usa o banco: veja `notas/decisoes/2026-11-28-site-conectado.md`.

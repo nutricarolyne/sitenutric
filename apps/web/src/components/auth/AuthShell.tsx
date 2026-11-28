@@ -6,6 +6,7 @@ import { clinic } from '../../config/clinic'
 import { LoginShowcase } from '../landing/LoginShowcase'
 import { ThemeToggle } from '../ui/ThemeToggle'
 import { asset } from '../../lib/asset'
+import { conectado } from '../../data/nuvem'
 
 interface AuthShellProps {
   title: string
@@ -38,7 +39,7 @@ export function AuthShell({ title, backTo, children, footer }: AuthShellProps) {
           </div>
 
           {footer}
-          <p className="mt-5 rounded-xl bg-warn-soft px-3 py-2 text-center text-xs text-warn">Modo de teste: use apenas dados fictícios.</p>
+          {!conectado && <p className="mt-5 rounded-xl bg-warn-soft px-3 py-2 text-center text-xs text-warn">Modo de teste: use apenas dados fictícios.</p>}
           <footer className="mt-6 text-xs text-muted">© {clinic.fullName}</footer>
         </main>
 
