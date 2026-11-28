@@ -1,7 +1,7 @@
-import type { Account, Appointment, FoodItem, MealLog, MealPlan, Patient, SectionTemplate, SiteSettings } from '@nutri/nucleo/types'
+import type { Account, Appointment, FoodItem, MealLog, MealPlan, Patient, PatientLog, SectionTemplate, SiteSettings } from '@nutri/nucleo/types'
 import { DEFAULT_NUTRITIONIST_ID, seedAccounts } from './accounts'
 import { seedFoods } from './foods'
-import { seedAppointments, seedMealLogs, seedPatients, seedPlans, seedSectionTemplates } from './mock'
+import { seedAppointments, seedMealLogs, seedPatientLogs, seedPatients, seedPlans, seedSectionTemplates } from './mock'
 
 // Camada única de leitura e gravação no navegador. Tudo o que o site guarda passa por aqui:
 // os dados do painel, a sessão, o tema e a aparência. O que vem do armazenamento é conferido
@@ -20,6 +20,8 @@ export interface State {
   accounts: Account[]
   /** Diário alimentar das pacientes, com foto pequena e a análise da IA. */
   mealLogs: MealLog[]
+  /** O que a paciente registra no app: água, refeições feitas, lista de compras, ciclo, gestação e intestino. */
+  patientLogs: PatientLog[]
   settings: SiteSettings
 }
 
@@ -111,6 +113,8 @@ export function normalizeState(raw: unknown): { state: State; dropped: number } 
   const sectionTemplates = listOf<SectionTemplate>(data.sectionTemplates, seedSectionTemplates, (t) => isText(t.id) && isText(t.name) && isItem(t.section), (t) => withOwner(t) as unknown as SectionTemplate)
   const foods = listOf<FoodItem>(data.foods, seedFoods, (f) => isText(f.id) && isText(f.label), (f) => withOwner(f) as unknown as FoodItem)
   const mealLogs = listOf<MealLog>(data.mealLogs, seedMealLogs, (m) => isText(m.id) && isText(m.patientId) && isText(m.createdAt) && isText(m.meal), (m) => withOwner(m) as unknown as MealLog)
+  const logKinds = ['agua', 'refeicao', 'compras', 'ciclo', 'gestacao', 'intestino']
+  const patientLogs = listOf<PatientLog>(data.patientLogs, seedPatientLogs, (l) => isText(l.id) && isText(l.patientId) && isText(l.date) && isText(l.createdAt) && logKinds.includes(l.kind as string) && isItem(l.data))
   const accounts = listOf<Account>(data.accounts, seedAccounts, (a) => isText(a.id) && isText(a.email) && isText(a.password) && roles.includes(a.role as string))
 
   const saved = isItem(data.settings) ? data.settings : {}
@@ -119,7 +123,7 @@ export function normalizeState(raw: unknown): { state: State; dropped: number } 
     mealAnalysis: typeof saved.mealAnalysis === 'boolean' ? saved.mealAnalysis : defaultSettings.mealAnalysis,
   }
 
-  const parts = [patients, appointments, plans, sectionTemplates, foods, accounts, mealLogs]
+  const parts = [patients, appointments, plans, sectionTemplates, foods, accounts, mealLogs, patientLogs]
   return {
     state: {
       patients: patients.items,
@@ -129,6 +133,7 @@ export function normalizeState(raw: unknown): { state: State; dropped: number } 
       foods: foods.items,
       accounts: withSeedAccounts(accounts.items),
       mealLogs: mealLogs.items,
+      patientLogs: patientLogs.items,
       settings,
     },
     dropped: parts.reduce((total, part) => total + part.dropped, 0),

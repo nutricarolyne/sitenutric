@@ -204,3 +204,38 @@ export interface MealLog {
   photo?: string
   analysis?: MealAnalysis
 }
+
+/** O que a paciente registra no app. A nutricionista acompanha; nada disso é diagnóstico. */
+export type PatientLogKind = 'agua' | 'refeicao' | 'compras' | 'ciclo' | 'gestacao' | 'intestino'
+
+export interface ShoppingItem {
+  id: string
+  text: string
+  done: boolean
+  /** Refeição do plano de onde o item veio, se veio de lá. */
+  from?: string
+}
+
+/** Conteúdo de cada tipo de registro. */
+export interface PatientLogData {
+  agua: { ml: number }
+  /** Refeição do plano marcada como feita no dia. */
+  refeicao: { sectionId: string; title: string }
+  /** A lista de compras inteira (um registro por paciente, o mais recente vale). */
+  compras: { items: ShoppingItem[] }
+  ciclo: { symptoms: string[]; note?: string; menstruating?: boolean }
+  /** Situação atual (o mais recente vale). */
+  gestacao: { pregnant: boolean; lastPeriod?: string }
+  intestino: { bristol?: number; symptoms: string[]; note?: string }
+}
+
+export interface PatientLog<K extends PatientLogKind = PatientLogKind> {
+  id: string
+  patientId: string
+  kind: K
+  /** yyyy-MM-dd: o dia a que o registro se refere. */
+  date: string
+  data: PatientLogData[K]
+  /** ISO */
+  createdAt: string
+}

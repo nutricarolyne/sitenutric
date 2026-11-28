@@ -1,5 +1,5 @@
 import { isUuid, newId } from '@nutri/nucleo/ids'
-import type { Account, Appointment, AppointmentStatus, FoodItem, MealLog, MealPlan, Patient, SectionTemplate, SiteSettings } from '@nutri/nucleo/types'
+import type { Account, Appointment, AppointmentStatus, FoodItem, MealLog, MealPlan, Patient, PatientLog, SectionTemplate, SiteSettings } from '@nutri/nucleo/types'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { format } from 'date-fns'
 import { BASE } from '../lib/asset'
@@ -148,6 +148,16 @@ function mealLogFrom(row: Row, fotoUrl: string | undefined): MealLog {
   }
 }
 
+const logFrom = (row: Row): PatientLog => ({
+  id: row.id as string,
+  patientId: row.paciente_id as string,
+  kind: row.tipo as PatientLog['kind'],
+  date: row.dia as string,
+  data: row.dados as PatientLog['data'],
+  createdAt: row.criado_em as string,
+})
+const logRow = (l: PatientLog) => ({ id: l.id, paciente_id: l.patientId, tipo: l.kind, dia: l.date, dados: l.data, criado_em: l.createdAt })
+
 function accountFrom(row: Row, patients: Row[]): Account {
   return {
     id: row.id as string,
@@ -177,7 +187,7 @@ async function all(table: string, order?: string) {
 
 /** Carrega tudo o que esta conta pode ver. As regras do banco decidem o que vem. */
 export async function carregar(): Promise<State> {
-  const [perfis, pacientes, anotacoes, consultas, dietas, modelos, alimentos, diario, config] = await Promise.all([
+  const [perfis, pacientes, anotacoes, consultas, dietas, modelos, alimentos, diario, config, registros] = await Promise.all([
     all('perfis'),
     all('pacientes', 'nome'),
     all('anotacoes_internas'),
@@ -187,6 +197,7 @@ export async function carregar(): Promise<State> {
     all('alimentos'),
     all('diario', 'criado_em'),
     all('configuracoes'),
+    all('registros', 'criado_em'),
   ])
 
   nutriAtual = (perfis.find((p) => p.papel === 'nutricionista')?.id as string) ?? DEFAULT_NUTRITIONIST_ID
@@ -215,6 +226,7 @@ export async function carregar(): Promise<State> {
     sectionTemplates: modelos.map(templateFrom),
     foods: alimentos.map(foodFrom),
     mealLogs: diario.map((row) => mealLogFrom(row, links.get(row.foto_caminho as string))).reverse(),
+    patientLogs: registros.map(logFrom),
     settings,
   }
 }
@@ -314,6 +326,8 @@ export async function gravar(before: State, after: State) {
   for (const log of logs.changed.filter((item) => isUuid(item.id))) {
     ok(await nuvem!.from('diario').update({ refeicao: log.meal, observacao: log.note ?? null, analise_ia: log.analysis ?? null }).eq('id', log.id))
   }
+
+  await apply('registros', diff(before.patientLogs, after.patientLogs), logRow)
 
   const settings: [keyof SiteSettings, string][] = [
     ['patientSignUp', 'cadastro_pacientes'],
