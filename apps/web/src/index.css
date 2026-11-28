@@ -447,14 +447,15 @@ html[data-palette='terracota'] {
   .agua-onda { animation: none; }
 }
 
-/* Dentro do app Android: a página não estica além do fim nem rola para os lados. */
-html.no-app,
-html.no-app body {
+/* Dentro do app Android: rola normalmente, mas sem esticar a tela ao passar do fim
+   (o efeito do Android que deformava o topo) e sem rolar para os lados. */
+html.no-app {
   overscroll-behavior: none;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
 }
 html.no-app body {
+  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }

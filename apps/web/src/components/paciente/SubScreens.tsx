@@ -1,3 +1,4 @@
+import { notificacaoDeTeste } from '../../lib/notificacoes'
 import { bristolInfo } from '@nutri/nucleo/rules'
 import { formatDate, formatShortDate, formatTime } from '@nutri/nucleo/dates'
 import { newId } from '@nutri/nucleo/ids'
@@ -6,7 +7,7 @@ import { appointmentsFor } from '@nutri/nucleo/selectors'
 import type { AppointmentStatus, ShoppingItem } from '@nutri/nucleo/types'
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { parseISO } from 'date-fns'
-import { AtSign, BookOpen, CalendarDays, Check, ChefHat, KeyRound, Leaf, Link2, ListPlus, LogOut, Mail, MapPin, MessageCircle, Plus, RotateCcw, Smartphone, Trash2, TrendingUp, Video } from 'lucide-react'
+import { AtSign, BellRing, BookOpen, CalendarDays, Check, ChefHat, KeyRound, Leaf, Link2, ListPlus, LogOut, Mail, MapPin, MessageCircle, Plus, RotateCcw, Smartphone, Trash2, TrendingUp, Video } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { DocumentList } from '../documentos/DocumentList'
 import { entryStatus, methodLabels, money } from '../financeiro/Finance'
@@ -697,6 +698,18 @@ export function PerfilScreen({ patient, back }: Props) {
                 <Smartphone className="size-4 text-brand-700" aria-hidden />
                 Instalar o app no celular
               </Link>
+            </li>
+          )}
+          {noApp && (
+            <li>
+              <button
+                type="button"
+                onClick={() => void notificacaoDeTeste().then((ok) => (ok ? toast.success('Notificação enviada. Confira na barra do celular.') : toast.error('Permita as notificações do Nutri Carol nas configurações do celular.')))}
+                className="flex w-full cursor-pointer items-center gap-2 py-3 text-sm font-semibold"
+              >
+                <BellRing className="size-4 text-brand-700" aria-hidden />
+                Testar notificações
+              </button>
             </li>
           )}
           {noApp && (

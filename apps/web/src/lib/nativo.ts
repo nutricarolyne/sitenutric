@@ -6,7 +6,7 @@ interface CapacitorGlobal {
   getPlatform?: () => string
 }
 
-export const noApp = Boolean((window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor?.isNativePlatform?.())
+export const noApp = typeof window !== 'undefined' && Boolean((window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor?.isNativePlatform?.())
 
 /** Endereço público do site, para links que saem do app (e-mails, convites). */
 export const SITE_PUBLICO = 'https://nutricarolyne.github.io/sitenutric/'
