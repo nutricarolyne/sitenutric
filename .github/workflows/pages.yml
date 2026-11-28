@@ -1,5 +1,5 @@
 # Publica o site no GitHub Pages a cada push na main.
-# Endereço: https://<dono>.github.io/<repositório>/ (hoje nutricarolynepereira.github.io/sitenutric/).
+# Endereço: https://<dono>.github.io/<repositório>/ (hoje nutricarolyne.github.io/sitenutric/).
 # No Pages não há servidor: o site roda em modo de teste, com os dados no navegador de quem usa.
 name: Publicar no GitHub Pages
 
