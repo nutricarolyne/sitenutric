@@ -13,6 +13,7 @@ import { Button, buttonClass } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Modal } from '../components/ui/Modal'
+import { FeedbackBox } from '../components/diary/FeedbackBox'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useAuth } from '../data/auth'
 import { isNew, markDiarySeen, useDiarySeen } from '../data/diarySeen'
@@ -227,6 +228,9 @@ function PostModal({ log, patient, position, onClose, onPrevious, onNext }: Post
             </div>
             <h3 className="mt-4 text-sm font-semibold text-muted">Descrição</h3>
             <p className="mt-1">{log.note ?? <span className="text-muted">A paciente não escreveu nada.</span>}</p>
+            <div className="mt-4">
+              <FeedbackBox key={log.id} log={log} />
+            </div>
             {patient && (
               <Link to={`/pacientes/${patient.id}?aba=diario`} className={`${buttonClass('secondary', 'sm')} mt-4`}>
                 Abrir ficha da paciente

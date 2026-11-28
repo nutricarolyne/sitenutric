@@ -6,7 +6,7 @@ import { InicioScreen } from '../components/paciente/InicioScreen'
 import { MaisScreen } from '../components/paciente/MaisScreen'
 import { PlanoScreen } from '../components/paciente/PlanoScreen'
 import { subScreens, type MainScreen, type Screen } from '../components/paciente/shared'
-import { CicloScreen, ComprasScreen, ConsultasScreen, ContatoScreen, EvolucaoScreen, IntestinoScreen, PerfilScreen } from '../components/paciente/SubScreens'
+import { CicloScreen, ComprasScreen, ConsultasScreen, ContatoScreen, EvolucaoScreen, ExamesScreen, IntestinoScreen, MateriaisScreen, PagamentosScreen, PerfilScreen } from '../components/paciente/SubScreens'
 import { MealDiary } from '../components/diary/MealDiary'
 import { TestModeBadge } from '../components/ui/TestModeBadge'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
@@ -41,7 +41,9 @@ export function PatientAreaPage() {
   const go = (next: Screen) => setSearchParams(next === 'inicio' ? {} : { aba: next })
   const back = () => go('mais')
 
-  useEffect(() => window.scrollTo({ top: 0 }), [screen])
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [screen])
 
   const patient = patients.find((p) => p.id === account?.patientId)
   const profile = useProfile(patient?.ownerId)
@@ -91,6 +93,9 @@ export function PatientAreaPage() {
         {screen === 'intestino' && <IntestinoScreen {...props} />}
         {screen === 'contato' && <ContatoScreen {...props} />}
         {screen === 'perfil' && <PerfilScreen {...props} />}
+        {screen === 'exames' && <ExamesScreen {...props} />}
+        {screen === 'materiais' && <MateriaisScreen {...props} />}
+        {screen === 'pagamentos' && <PagamentosScreen {...props} />}
       </main>
 
       <nav aria-label="Navegação da área da paciente" className="fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">

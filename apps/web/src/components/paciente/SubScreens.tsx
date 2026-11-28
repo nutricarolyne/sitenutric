@@ -1,13 +1,15 @@
 import { bristolInfo } from '@nutri/nucleo/rules'
 import { formatDate, formatShortDate, formatTime } from '@nutri/nucleo/dates'
 import { newId } from '@nutri/nucleo/ids'
-import { dayKey, gestationalAge, latestOf, logsOf } from '@nutri/nucleo/paciente'
+import { dayKey, freeSlots, gestationalAge, latestOf, logsOf } from '@nutri/nucleo/paciente'
 import { appointmentsFor } from '@nutri/nucleo/selectors'
-import type { ShoppingItem } from '@nutri/nucleo/types'
+import type { AppointmentStatus, ShoppingItem } from '@nutri/nucleo/types'
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { parseISO } from 'date-fns'
 import { AtSign, CalendarDays, Check, KeyRound, ListPlus, LogOut, Mail, MapPin, MessageCircle, Plus, RotateCcw, Smartphone, Trash2, TrendingUp, Video } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { DocumentList } from '../documentos/DocumentList'
+import { entryStatus, methodLabels, money } from '../financeiro/Finance'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { contact } from '../../config/site'
@@ -212,51 +214,162 @@ export function ComprasScreen({ patient, diet, back }: Props) {
 }
 
 // ============================================================
-// Consultas
+// Consultas: pedir horário, confirmar e cancelar
 // ============================================================
 
-const statusLabels = { agendada: 'Agendada', confirmada: 'Confirmada', concluida: 'Realizada', cancelada: 'Cancelada' }
+const statusLabels: Record<AppointmentStatus, string> = { solicitada: 'Pedido enviado, aguardando a Carolyne', agendada: 'Agendada: confirme sua presença', confirmada: 'Confirmada', concluida: 'Realizada', cancelada: 'Cancelada' }
 
 export function ConsultasScreen({ patient, profile, back }: Props) {
-  const { appointments } = useAppData()
+  const { appointments, settings, busySlots, requestAppointment, myAppointment } = useAppData()
+  const confirm = useConfirm()
   const now = Date.now()
   const mine = appointmentsFor(appointments, patient.id)
   const upcoming = mine.filter((a) => Date.parse(a.start) >= now && a.status !== 'cancelada' && a.status !== 'concluida').sort((a, b) => a.start.localeCompare(b.start))
   const past = mine.filter((a) => !upcoming.includes(a)).sort((a, b) => b.start.localeCompare(a.start))
-  const next = upcoming[0]
-  const ask = (text: string) => whatsappLink(profile.phone ?? contact.phone, text)
+  const agenda = settings.agenda
+  const [picking, setPicking] = useState(false)
+  const [slots, setSlots] = useState<Date[]>()
+  const [chosen, setChosen] = useState<Date>()
+  const [mode, setMode] = useState(agenda.modes[0] ?? 'presencial')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pending = upcoming.some((a) => a.status === 'solicitada')
+
+  async function openPicker() {
+    setPicking(true)
+    setChosen(undefined)
+    setSlots(undefined)
+    try {
+      const from = new Date()
+      const to = new Date(from.getTime() + (agenda.daysAhead + 1) * 86400000)
+      setSlots(freeSlots(agenda, await busySlots(from, to)))
+    } catch {
+      setSlots([])
+    }
+  }
+
+  async function send() {
+    if (!chosen) return
+    setBusy(true)
+    const problem = await requestAppointment(patient.id, chosen, mode, note.trim() || undefined)
+    setBusy(false)
+    if (problem) return void toast.error(problem)
+    toast.success('Pedido enviado! A Carolyne confirma o horário.')
+    setPicking(false)
+    setNote('')
+  }
+
+  async function act(id: string, action: 'confirmar' | 'cancelar') {
+    if (action === 'cancelar' && !(await confirm({ title: 'Cancelar esta consulta?', message: 'O horário fica livre para outra paciente.', confirmLabel: 'Cancelar consulta', danger: true }))) return
+    const problem = await myAppointment(id, action)
+    if (problem) toast.error(problem)
+    else toast.success(action === 'confirmar' ? 'Presença confirmada' : 'Consulta cancelada')
+  }
+
+  const byDay = new Map<string, Date[]>()
+  for (const slot of slots ?? []) {
+    const key = dayKey(slot)
+    byDay.set(key, [...(byDay.get(key) ?? []), slot])
+  }
 
   return (
     <div className="grid gap-4">
       <SubHeader title="Minhas consultas" eyebrow="Agenda" onBack={back} />
-      <Panel>
-        <PanelTitle icon={CalendarDays} title="Próximo encontro" />
-        {next ? (
-          <>
-            <p className="font-bold first-letter:uppercase">{formatDate(parseISO(next.start), "EEEE, d 'de' MMMM")} · {formatTime(next.start)}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-              {next.mode === 'online' ? <Video className="size-4" aria-hidden /> : <MapPin className="size-4" aria-hidden />}
-              {next.mode === 'online' ? 'Online' : 'Presencial'} · {statusLabels[next.status]}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <a href={ask(`Olá, ${profile.shortName}! Preciso remarcar a consulta de ${formatDate(parseISO(next.start), "d 'de' MMMM 'às' HH:mm")}.`)} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>
-                Pedir para remarcar
-              </a>
-              <a href={ask(`Olá, ${profile.shortName}! Não vou conseguir ir à consulta de ${formatDate(parseISO(next.start), "d 'de' MMMM 'às' HH:mm")}.`)} target="_blank" rel="noreferrer" className={buttonClass('ghost')}>
-                Avisar que não vou
-              </a>
+
+      {upcoming.length > 0 ? (
+        upcoming.map((a) => {
+          const canCancel = a.status === 'solicitada' || Date.parse(a.start) - now > agenda.cancelHours * 3600000
+          return (
+            <Panel key={a.id}>
+              <PanelTitle icon={CalendarDays} title={a.status === 'solicitada' ? 'Pedido de consulta' : 'Próximo encontro'} />
+              <p className="font-bold first-letter:uppercase">{formatDate(parseISO(a.start), "EEEE, d 'de' MMMM")} · {formatTime(a.start)}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
+                {a.mode === 'online' ? <Video className="size-4" aria-hidden /> : <MapPin className="size-4" aria-hidden />}
+                {a.mode === 'online' ? 'Online' : 'Presencial'} · {statusLabels[a.status]}
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {a.status === 'agendada' && (
+                  <Button onClick={() => void act(a.id, 'confirmar')}>
+                    <Check className="size-4" aria-hidden />
+                    Confirmar presença
+                  </Button>
+                )}
+                {canCancel ? (
+                  <Button variant="ghost" onClick={() => void act(a.id, 'cancelar')}>
+                    {a.status === 'solicitada' ? 'Desistir do pedido' : 'Cancelar'}
+                  </Button>
+                ) : (
+                  <a href={whatsappLink(profile.phone ?? contact.phone, `Olá, ${profile.shortName}! Preciso falar sobre a consulta de ${formatDate(parseISO(a.start), "d 'de' MMMM 'às' HH:mm")}.`)} target="_blank" rel="noreferrer" className={buttonClass('ghost')}>
+                    Falar sobre esta consulta
+                  </a>
+                )}
+              </div>
+              {!canCancel && <p className="mt-2 text-xs text-muted">Cancelamento pelo app até {agenda.cancelHours} h antes. Depois disso, fale com a {profile.shortName}.</p>}
+            </Panel>
+          )
+        })
+      ) : (
+        <Panel>
+          <p className="text-sm text-muted">Nenhuma consulta marcada.</p>
+        </Panel>
+      )}
+
+      {!pending && (
+        <Panel>
+          <PanelTitle title="Pedir um horário" />
+          {!picking ? (
+            <>
+              <p className="text-sm text-muted">Escolha um horário livre. O pedido vai para a {profile.shortName}, que confirma.</p>
+              <Button className="mt-3" onClick={() => void openPicker()}>
+                <CalendarDays className="size-4" aria-hidden />
+                Ver horários livres
+              </Button>
+            </>
+          ) : !slots ? (
+            <p className="text-sm text-muted">Procurando horários…</p>
+          ) : slots.length === 0 ? (
+            <p className="text-sm text-muted">Não há horários livres nos próximos dias. Fale com a {profile.shortName} pelo WhatsApp.</p>
+          ) : (
+            <div className="grid gap-3">
+              {agenda.modes.length > 1 && (
+                <div className="flex gap-2">
+                  {agenda.modes.map((m) => (
+                    <Chip key={m} selected={mode === m} onClick={() => setMode(m)}>
+                      {m === 'online' ? 'Online' : 'Presencial'}
+                    </Chip>
+                  ))}
+                </div>
+              )}
+              <div className="grid max-h-80 gap-3 overflow-y-auto">
+                {[...byDay.entries()].map(([day, list]) => (
+                  <div key={day}>
+                    <p className="mb-1.5 text-sm font-semibold first-letter:uppercase">{formatDate(parseISO(day), "EEEE, d 'de' MMMM")}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {list.map((slot) => (
+                        <Chip key={slot.toISOString()} selected={chosen?.getTime() === slot.getTime()} onClick={() => setChosen(slot)}>
+                          {formatTime(slot)}
+                        </Chip>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Field label="Quer contar algo? (opcional)">
+                <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className={inputClass} />
+              </Field>
+              <div className="flex gap-2">
+                <Button disabled={!chosen || busy} onClick={() => void send()}>
+                  {busy ? 'Enviando…' : chosen ? `Pedir ${formatDate(chosen, "d/MM 'às' HH:mm")}` : 'Escolha um horário'}
+                </Button>
+                <Button variant="ghost" onClick={() => setPicking(false)}>
+                  Fechar
+                </Button>
+              </div>
             </div>
-            <p className="mt-2 text-xs text-muted">Os pedidos vão pelo WhatsApp e a {profile.shortName} confirma o novo horário.</p>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-muted">Nenhuma consulta marcada.</p>
-            <a href={ask(`Olá, ${profile.shortName}! Gostaria de marcar uma consulta.`)} target="_blank" rel="noreferrer" className={`${buttonClass('secondary')} mt-3`}>
-              Pedir um horário
-            </a>
-          </>
-        )}
-      </Panel>
+          )}
+        </Panel>
+      )}
+
       {past.length > 0 && (
         <Panel>
           <PanelTitle title="Histórico" />
@@ -267,7 +380,7 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
                   🗓️ {formatDate(parseISO(a.start), "d 'de' MMM")} · {a.type === 'primeira' ? 'Primeira consulta' : 'Retorno'}
                   <span className="block text-xs text-muted">{a.mode === 'online' ? 'Online' : 'Presencial'}</span>
                 </span>
-                <span className="text-xs font-semibold text-muted">{statusLabels[a.status]}</span>
+                <span className="text-xs font-semibold text-muted">{a.status === 'concluida' ? 'Realizada' : a.status === 'cancelada' ? 'Cancelada' : 'Passou'}</span>
               </li>
             ))}
           </ul>
@@ -522,14 +635,47 @@ export function ContatoScreen({ patient, profile, back }: Props) {
 
 export function PerfilScreen({ patient, back }: Props) {
   const { account, logout } = useAuth()
+  const { completeProfile } = useAppData()
+  const [preferredName, setPreferredName] = useState(patient.preferredName ?? '')
+  const [birthDate, setBirthDate] = useState(patient.birthDate ?? '')
+  const [phone, setPhone] = useState(patient.phone ?? '')
+  const [newsletter, setNewsletter] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    await completeProfile(patient.id, { preferredName: preferredName.trim(), birthDate, phone: phone.trim(), newsletter })
+    setBusy(false)
+  }
+
   return (
     <div className="grid gap-4">
       <SubHeader title="Meu perfil" eyebrow="Conta" onBack={back} />
       <Panel>
         <p className="font-bold">{cleanName(patient.name)}</p>
         <p className="text-sm text-muted">{account?.email}</p>
-        {patient.phone && <p className="text-sm text-muted">{patient.phone}</p>}
-        <p className="mt-2 text-xs text-muted">Para corrigir os seus dados, fale com a nutricionista.</p>
+        <form onSubmit={(e) => void save(e)} className="mt-4 grid gap-3">
+          <Field label="Como prefere ser chamada">
+            <input value={preferredName} onChange={(e) => setPreferredName(e.target.value)} maxLength={60} className={inputClass} />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Data de nascimento">
+              <input type="date" value={birthDate} max={dayKey()} onChange={(e) => setBirthDate(e.target.value)} className={inputClass} />
+            </Field>
+            <Field label="Celular / WhatsApp">
+              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(31) 90000-0000" className={inputClass} />
+            </Field>
+          </div>
+          <label className="flex cursor-pointer items-start gap-2 text-sm">
+            <input type="checkbox" checked={newsletter} onChange={(e) => setNewsletter(e.target.checked)} className="mt-0.5 size-4.5 accent-fill" />
+            Quero receber novidades e conteúdos da Carolyne por e-mail
+          </label>
+          <Button type="submit" disabled={busy}>
+            {busy ? 'Salvando…' : 'Salvar meus dados'}
+          </Button>
+          <p className="text-xs text-muted">Nome completo, CPF e dados do atendimento são corrigidos pela nutricionista.</p>
+        </form>
       </Panel>
       <Panel>
         <ul className="divide-y divide-line">
@@ -569,6 +715,108 @@ export function PerfilScreen({ patient, back }: Props) {
             </button>
           </li>
         </ul>
+      </Panel>
+    </div>
+  )
+}
+
+// ============================================================
+// Exames e documentos, materiais, pagamentos
+// ============================================================
+
+export function ExamesScreen({ patient, profile, back }: Props) {
+  return (
+    <div className="grid gap-4">
+      <SubHeader title="Exames e documentos" eyebrow="Arquivos" onBack={back}>
+        Envie os seus exames e veja os documentos que a {profile.shortName} compartilhou.
+      </SubHeader>
+      <Panel>
+        <DocumentList patientId={patient.id} as="paciente" />
+      </Panel>
+    </div>
+  )
+}
+
+const kindEmoji = { orientacao: '🌿', receita: '🍲', guia: '📘', link: '🔗' }
+
+export function MateriaisScreen({ profile, back }: Props) {
+  const { materials } = useAppData()
+  const [open, setOpen] = useState<string>()
+  const list = materials.filter((m) => m.published)
+  return (
+    <div className="grid gap-4">
+      <SubHeader title="Materiais" eyebrow={`Da ${profile.shortName} para você`} onBack={back}>
+        Orientações, receitas e guias para o seu dia a dia.
+      </SubHeader>
+      {list.length === 0 && (
+        <Panel>
+          <p className="text-sm text-muted">Nenhum material publicado ainda.</p>
+        </Panel>
+      )}
+      {list.map((m) => (
+        <Panel key={m.id}>
+          <button type="button" onClick={() => setOpen(open === m.id ? undefined : m.id)} className="flex w-full cursor-pointer items-center gap-3 text-left">
+            <span className="text-2xl" aria-hidden>{kindEmoji[m.kind]}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">{m.title}</span>
+              <span className="block text-xs text-muted">{m.kind === 'receita' ? 'Receita' : m.kind === 'guia' ? 'Guia' : m.kind === 'link' ? 'Link' : 'Orientação'}</span>
+            </span>
+            <span className="text-sm font-semibold text-brand-700">{open === m.id ? 'Fechar' : 'Abrir'}</span>
+          </button>
+          {open === m.id && (
+            <div className="mt-3 border-t border-line pt-3 text-sm">
+              {m.text && <p className="whitespace-pre-line">{m.text}</p>}
+              {m.link && (
+                <a href={m.link} target="_blank" rel="noreferrer" className={`${buttonClass('secondary', 'sm')} mt-3`}>
+                  Abrir link
+                </a>
+              )}
+            </div>
+          )}
+        </Panel>
+      ))}
+    </div>
+  )
+}
+
+export function PagamentosScreen({ patient, back }: Props) {
+  const { entries } = useAppData()
+  const mine = entries.filter((e) => e.patientId === patient.id).sort((a, b) => b.dueDate.localeCompare(a.dueDate))
+  return (
+    <div className="grid gap-4">
+      <SubHeader title="Consultas e pagamentos" eyebrow="Financeiro" onBack={back}>
+        Valores e vencimentos lançados pela nutricionista. Pagamentos são registrados por ela.
+      </SubHeader>
+      <Panel>
+        {mine.length > 0 ? (
+          <ul className="divide-y divide-line">
+            {mine.map((e) => {
+              const status = entryStatus(e)
+              return (
+                <li key={e.id} className="flex flex-wrap items-center gap-2 py-3 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">
+                      {e.description}
+                      {e.installment && ` (${e.installment})`}
+                    </span>
+                    <span className={`block text-xs ${status.tone === 'danger' ? 'text-danger' : status.tone === 'good' ? 'text-good' : 'text-muted'}`}>
+                      {status.label}
+                      {e.method && ` · ${methodLabels[e.method]}`}
+                    </span>
+                  </span>
+                  <span className="font-bold tabular-nums">{money(e.amountCents)}</span>
+                  {e.paidAt && (
+                    <Link to={`/impressao/recibo/${e.id}`} target="_blank" className="text-xs font-semibold text-brand-700">
+                      Recibo
+                    </Link>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Nenhum lançamento.</p>
+        )}
       </Panel>
     </div>
   )

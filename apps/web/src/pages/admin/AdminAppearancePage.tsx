@@ -7,6 +7,7 @@ import { SectionCard } from '../../components/ui/Card'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { palettes } from '../../config/palettes'
 import { setAppearance, useAppearance, type DefaultTheme } from '../../lib/appearance'
+import { conectado, mensagemDeErro, salvarAparencia } from '../../data/nuvem'
 import { applyDefaultTheme, forgetSavedTheme, hasSavedTheme } from '../../lib/theme'
 
 const themeOptions: { value: DefaultTheme; label: string; icon: LucideIcon }[] = [
@@ -36,11 +37,13 @@ export function AdminAppearancePage() {
   function choosePalette(id: (typeof palettes)[number]['id'], label: string) {
     if (id === appearance.palette) return
     setAppearance({ palette: id })
+    if (conectado) void salvarAparencia(id, appearance.defaultTheme).catch((error) => toast.error(mensagemDeErro(error)))
     toast.success(`Paleta ${label} aplicada`)
   }
 
   function chooseTheme(value: DefaultTheme) {
     setAppearance({ defaultTheme: value })
+    if (conectado) void salvarAparencia(appearance.palette, value).catch((error) => toast.error(mensagemDeErro(error)))
     applyDefaultTheme(value)
     toast.success('Tema padrão salvo')
   }
@@ -48,7 +51,7 @@ export function AdminAppearancePage() {
   return (
     <>
       <PageHeader title="Aparência" subtitle="Cores e tema do site, da página principal ao painel." />
-      <p className="mb-4 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn">A aparência ainda vale só para este navegador. Guardar no servidor para valer para todo mundo é o próximo passo.</p>
+      {!conectado && <p className="mb-4 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn">No modo de teste, a aparência vale só para este navegador. Com o servidor, vale para todo mundo.</p>}
 
       <div className="grid gap-4">
         <SectionCard title="Paleta de cores">

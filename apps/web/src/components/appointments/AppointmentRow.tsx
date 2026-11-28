@@ -1,6 +1,6 @@
 import { formatDayMonth, formatTime } from '@nutri/nucleo/dates'
 import type { Appointment, AppointmentStatus, AppointmentType } from '@nutri/nucleo/types'
-import { Check, CheckCheck, CircleDashed, CircleX, MapPin, Undo2, Video, X, type LucideIcon } from 'lucide-react'
+import { BellRing, Check, CheckCheck, CircleDashed, CircleX, MapPin, Undo2, Video, X, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAppData } from '../../data/store'
 import { Avatar } from '../ui/Avatar'
@@ -8,6 +8,7 @@ import { Badge, type BadgeTone } from '../ui/Badge'
 import { Button } from '../ui/Button'
 
 const statusInfo: Record<AppointmentStatus, { label: string; tone: BadgeTone; icon: LucideIcon }> = {
+  solicitada: { label: 'Pedido da paciente', tone: 'warn', icon: BellRing },
   agendada: { label: 'A confirmar', tone: 'warn', icon: CircleDashed },
   confirmada: { label: 'Confirmada', tone: 'good', icon: Check },
   concluida: { label: 'Concluída', tone: 'neutral', icon: CheckCheck },
@@ -32,7 +33,7 @@ export function AppointmentRow({ appointment, showDate = false, hidePatient = fa
   const patient = patients.find((p) => p.id === appointment.patientId)
   const status = statusInfo[appointment.status]
   const ModeIcon = appointment.mode === 'online' ? Video : MapPin
-  const isOpen = appointment.status === 'agendada' || appointment.status === 'confirmada'
+  const isOpen = appointment.status === 'solicitada' || appointment.status === 'agendada' || appointment.status === 'confirmada'
   const details = `${appointmentTypeLabel[appointment.type]} · ${appointment.mode === 'online' ? 'Online' : 'Presencial'}`
 
   return (
@@ -63,6 +64,11 @@ export function AppointmentRow({ appointment, showDate = false, hidePatient = fa
           <Badge tone={status.tone} icon={status.icon}>
             {status.label}
           </Badge>
+          {appointment.status === 'solicitada' && (
+            <Button variant="secondary" size="sm" onClick={() => setAppointmentStatus(appointment.id, 'agendada')}>
+              Aceitar pedido
+            </Button>
+          )}
           {appointment.status === 'agendada' && (
             <Button variant="secondary" size="sm" onClick={() => setAppointmentStatus(appointment.id, 'confirmada')}>
               Confirmar

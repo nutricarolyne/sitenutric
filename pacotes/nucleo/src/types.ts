@@ -53,6 +53,8 @@ export interface Patient {
   maritalStatus?: string
   profession?: string
   heightCm?: number
+  /** Como a paciente prefere ser chamada. */
+  preferredName?: string
   goal?: string
   notes?: string
   /** Respostas originais do questionário pré-consulta. */
@@ -67,7 +69,8 @@ export interface Patient {
 
 export type AppointmentType = 'primeira' | 'retorno'
 export type AppointmentMode = 'presencial' | 'online'
-export type AppointmentStatus = 'agendada' | 'confirmada' | 'concluida' | 'cancelada'
+/** "solicitada": pedido da paciente, aguardando a nutricionista aceitar (vira "agendada"). */
+export type AppointmentStatus = 'solicitada' | 'agendada' | 'confirmada' | 'concluida' | 'cancelada'
 
 export interface Appointment {
   id: string
@@ -203,6 +206,8 @@ export interface MealLog {
   /** Miniatura da foto (data URL JPEG), pequena para caber no navegador. */
   photo?: string
   analysis?: MealAnalysis
+  /** Retorno da nutricionista sobre o registro. Só ela escreve. */
+  feedback?: string
 }
 
 /** O que a paciente registra no app. A nutricionista acompanha; nada disso é diagnóstico. */
@@ -238,4 +243,71 @@ export interface PatientLog<K extends PatientLogKind = PatientLogKind> {
   data: PatientLogData[K]
   /** ISO */
   createdAt: string
+}
+
+/** Exame ou documento com arquivo (guardado no Storage privado, pasta da ficha). */
+export interface PatientDocument {
+  id: string
+  patientId: string
+  name: string
+  /** Caminho no Storage (com o servidor) ou o arquivo em data URL (modo de teste). */
+  path: string
+  kind: 'exame' | 'documento' | 'orientacao'
+  sentBy: 'paciente' | 'nutricionista'
+  /** yyyy-MM-dd */
+  examDate?: string
+  /** ISO: quando a nutricionista conferiu. */
+  reviewedAt?: string
+  createdAt: string
+}
+
+/** Orientação, receita, guia ou link publicado pela nutricionista. */
+export interface Material {
+  id: string
+  title: string
+  kind: 'orientacao' | 'receita' | 'guia' | 'link'
+  text?: string
+  link?: string
+  /** Sem paciente: vale para todas. */
+  patientId?: string
+  published: boolean
+  updatedAt: string
+}
+
+export type PaymentMethod = 'pix' | 'dinheiro' | 'cartao' | 'transferencia' | 'outro'
+
+/** Lançamento do financeiro (consulta, pacote, parcela). Pago só quando a nutricionista registra. */
+export interface FinanceEntry {
+  id: string
+  patientId?: string
+  description: string
+  amountCents: number
+  /** yyyy-MM-dd */
+  dueDate: string
+  /** yyyy-MM-dd */
+  paidAt?: string
+  method?: PaymentMethod
+  /** Ex.: "2/4" */
+  installment?: string
+  notes?: string
+  createdAt: string
+}
+
+/** Disponibilidade da nutricionista para os pedidos de consulta das pacientes. */
+export interface AgendaSettings {
+  durationMin: number
+  /** 0 = domingo ... 6 = sábado */
+  days: number[]
+  /** HH:mm */
+  start: string
+  end: string
+  /** Pedido só com esta antecedência mínima. */
+  noticeHours: number
+  /** Cancelamento pela paciente até estas horas antes. */
+  cancelHours: number
+  /** Até quantos dias para a frente dá para pedir. */
+  daysAhead: number
+  modes: AppointmentMode[]
+  /** Dias sem atendimento (yyyy-MM-dd). */
+  blocked: string[]
 }

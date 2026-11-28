@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gestationalAge, waterGoalFromText, waterOn } from './paciente'
+import { defaultAgenda, freeSlots, gestationalAge, waterGoalFromText, waterOn } from './paciente'
 import type { PatientLog } from './types'
 
 describe('meta de água escrita no plano', () => {
@@ -32,5 +32,26 @@ describe('água do dia', () => {
     const log = (id: string, patientId: string, date: string, ml: number): PatientLog => ({ id, patientId, kind: 'agua', date, data: { ml }, createdAt: `${date}T10:00:00Z` })
     const logs = [log('1', 'a', '2026-11-28', 200), log('2', 'a', '2026-11-28', 500), log('3', 'a', '2026-11-27', 300), log('4', 'b', '2026-11-28', 900)]
     expect(waterOn(logs, 'a', '2026-11-28')).toBe(700)
+  })
+})
+
+
+describe('horários livres', () => {
+  const now = new Date(2026, 10, 30, 9, 0) // segunda, 30/11, 9h
+  it('respeita a antecedência, os dias de atendimento e os ocupados', () => {
+    const busy = [{ start: new Date(2026, 11, 1, 10, 0), end: new Date(2026, 11, 1, 11, 0) }]
+    const slots = freeSlots({ ...defaultAgenda, daysAhead: 2 }, busy, now)
+    const labels = slots.map((s) => `${s.getDate()} ${s.getHours()}h`)
+    expect(labels).not.toContain('30 10h') // menos de 24 h
+    expect(labels).toContain('1 9h')
+    expect(labels).not.toContain('1 10h') // ocupado
+    expect(labels).toContain('1 17h')
+    expect(labels).not.toContain('1 18h') // a consulta passaria do fim do expediente
+  })
+  it('pula fim de semana e dias bloqueados', () => {
+    const sexta = new Date(2026, 11, 3, 9, 0)
+    const slots = freeSlots({ ...defaultAgenda, daysAhead: 4, blocked: ['2026-12-07'] }, [], sexta)
+    expect(slots.some((s) => s.getDay() === 0 || s.getDay() === 6)).toBe(false)
+    expect(slots.some((s) => s.getDate() === 7)).toBe(false)
   })
 })

@@ -60,7 +60,7 @@ export function SignUpPage() {
 
     if (conectado) {
       setBusy(true)
-      const result = await cadastrar({ name: text('name'), cpf: cpfDigits(cpf), email: text('email'), password, phone: text('phone'), criarFicha: true, voltarPara: 'login' })
+      const result = await cadastrar({ name: text('name'), cpf: cpfDigits(cpf), email: text('email'), password, phone: text('phone'), criarFicha: true, voltarPara: 'login', novidades: data.get('novidades') === 'on' })
       setBusy(false)
       if (result === 'confirmar') return setConfirmEmail(text('email'))
       if (typeof result === 'object') {
@@ -148,6 +148,11 @@ export function SignUpPage() {
               termos e condições
             </button>
           </span>
+        </label>
+
+        <label className="flex cursor-pointer items-start gap-3 text-sm">
+          <input type="checkbox" name="novidades" className="mt-0.5 size-4.5 shrink-0 cursor-pointer accent-fill" />
+          <span>Quero receber novidades e conteúdos por e-mail (opcional)</span>
         </label>
 
         {error && (

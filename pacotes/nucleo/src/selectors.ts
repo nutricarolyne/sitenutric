@@ -2,7 +2,8 @@
 import { addMinutes, areIntervalsOverlapping, compareAsc, isSameDay, parseISO } from 'date-fns'
 import type { Appointment, Patient } from './types'
 
-const isOpen = (a: Appointment) => a.status === 'agendada' || a.status === 'confirmada'
+/** Ocupa o horário: pedido, agendada ou confirmada. */
+const isOpen = (a: Appointment) => a.status === 'solicitada' || a.status === 'agendada' || a.status === 'confirmada'
 const byStart = (a: Appointment, b: Appointment) => compareAsc(parseISO(a.start), parseISO(b.start))
 
 export function appointmentsOnDay(appointments: Appointment[], day: Date) {

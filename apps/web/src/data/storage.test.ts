@@ -37,7 +37,7 @@ describe('camada de dados', () => {
 
   it('ignora configurações antigas de várias nutricionistas', () => {
     const { state } = normalizeState({ settings: { nutritionistSignUp: true, approveNutritionists: true, defaultNutritionistId: 'outra' } })
-    expect(Object.keys(state.settings).sort()).toEqual(['mealAnalysis', 'patientSignUp'])
+    expect(Object.keys(state.settings).sort()).toEqual(['agenda', 'mealAnalysis', 'patientSignUp'])
   })
 
   it('volta ao padrão quando a configuração tem tipo errado', () => {

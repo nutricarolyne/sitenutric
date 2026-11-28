@@ -30,9 +30,9 @@ Banco de dados, login e arquivos privados do site. Projeto `nutricarolynepereira
 
 ## Testes
 
-Abra `testes/testes-de-acesso.sql`, cole no **SQL Editor** do Supabase e clique em **Run**. O resultado aparece como mensagem de erro "RESULTADO: 28 de 28 testes passaram": é assim que tudo é desfeito no fim, sem deixar conta, ficha ou arquivo de teste. Se aparecer "FALHOU", a mensagem diz qual regra quebrou.
+Abra `testes/testes-de-acesso.sql`, cole no **SQL Editor** do Supabase e clique em **Run**. O resultado aparece como mensagem de erro "RESULTADO: 32 de 32 testes passaram": é assim que tudo é desfeito no fim, sem deixar conta, ficha ou arquivo de teste. Se aparecer "FALHOU", a mensagem diz qual regra quebrou.
 
-Rodado em 28/11/2026 no projeto real: **28 de 28** (inclui os registros da paciente no app, o pré-cadastro sem login e excluir conta). Nada fica gravado.
+Rodado em 28/11/2026 no projeto real: **32 de 32** (inclui registros da paciente, pré-cadastro, excluir conta, materiais, financeiro, documentos e histórico de dietas). Nada fica gravado.
 
 ## Contas iniciais (criadas em 28/11/2026)
 

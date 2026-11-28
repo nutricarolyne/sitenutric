@@ -1,7 +1,8 @@
 import { formatCpf } from '@nutri/nucleo/cpf'
 import { newId } from '@nutri/nucleo/ids'
 import { patientFromQpc } from '@nutri/nucleo/qpc'
-import type { Account, AccountStatus, Appointment, AppointmentStatus, MealLog, MealPlan, Patient, PatientLog, PatientLogData, PatientLogKind, PlanSection, SiteSettings } from '@nutri/nucleo/types'
+import type { Account, AccountStatus, AgendaSettings, Appointment, AppointmentStatus, FinanceEntry, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, PatientLogData, PatientLogKind, PlanSection, SiteSettings } from '@nutri/nucleo/types'
+import { findConflict } from '@nutri/nucleo/selectors'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { toast } from 'sonner'
 import { generatePassword } from './accounts'
@@ -55,6 +56,26 @@ interface AppData extends State {
   addPatientLog: <K extends PatientLogKind>(patientId: string, kind: K, date: string, data: PatientLogData[K]) => void
   updatePatientLog: <K extends PatientLogKind>(id: string, data: PatientLogData[K]) => void
   deletePatientLog: (id: string) => void
+  /** Retorno da nutricionista num registro do diário. */
+  setMealFeedback: (id: string, feedback: string) => void
+  /** Envia exame ou documento com o arquivo. Devolve false se não deu. */
+  addDocument: (input: Omit<PatientDocument, 'id' | 'path' | 'createdAt'>, file: File) => Promise<boolean>
+  /** Endereço para abrir o arquivo (temporário, com o servidor). */
+  documentUrl: (doc: PatientDocument) => Promise<string>
+  updateDocument: (id: string, update: Partial<PatientDocument>) => void
+  deleteDocument: (id: string) => void
+  saveMaterial: (material: Omit<Material, 'id' | 'updatedAt'> & { id?: string }) => void
+  deleteMaterial: (id: string) => void
+  saveEntry: (entry: Omit<FinanceEntry, 'id' | 'createdAt'> & { id?: string }) => void
+  deleteEntry: (id: string) => void
+  updateAgenda: (agenda: AgendaSettings) => void
+  /** Horários ocupados no período (sem dizer de quem). */
+  busySlots: (from: Date, to: Date) => Promise<{ start: Date; end: Date }[]>
+  /** Pedido de consulta da paciente. Devolve a mensagem de erro ou null. */
+  requestAppointment: (patientId: string, start: Date, mode: Appointment['mode'], note?: string) => Promise<string | null>
+  /** A paciente confirma ou cancela a própria consulta. */
+  myAppointment: (id: string, action: 'confirmar' | 'cancelar') => Promise<string | null>
+  completeProfile: (patientId: string, data: { birthDate?: string; phone?: string; preferredName?: string; newsletter?: boolean }) => Promise<boolean>
   resetDemo: () => void
 }
 
@@ -77,16 +98,31 @@ type Store = {
   reload: () => Promise<void>
 }
 
-const emptyState = (): State => ({ patients: [], appointments: [], plans: [], sectionTemplates: [], foods: [], accounts: [], mealLogs: [], patientLogs: [], settings: defaultSettings })
+const emptyState = (): State => ({ patients: [], appointments: [], plans: [], sectionTemplates: [], foods: [], accounts: [], mealLogs: [], patientLogs: [], documents: [], materials: [], entries: [], settings: defaultSettings })
 
 const StoreContext = createContext<Store | null>(null)
 const AppDataContext = createContext<AppData | null>(null)
 
 const statusMessages: Record<AppointmentStatus, string> = {
+  solicitada: 'Pedido registrado',
   agendada: 'Consulta reaberta',
   confirmada: 'Consulta confirmada',
   concluida: 'Consulta concluída',
   cancelada: 'Consulta cancelada',
+}
+
+/** Mensagens do banco para o pedido de consulta, em português claro. */
+const pedidoErros: Record<string, string> = {
+  'horario muito proximo': 'Esse horário está muito próximo. Escolha outro com mais antecedência.',
+  'horario muito distante': 'Esse horário ainda não está aberto para pedidos.',
+  'dia sem atendimento': 'Não há atendimento nesse dia.',
+  'fora do horario de atendimento': 'Esse horário está fora do atendimento.',
+  'dia bloqueado': 'A agenda está fechada nesse dia.',
+  'voce ja tem um pedido aguardando': 'Você já tem um pedido aguardando a resposta da Carolyne.',
+  'horario acabou de ser ocupado': 'Esse horário acabou de ser ocupado. Escolha outro.',
+  'modalidade indisponivel': 'Essa modalidade não está disponível.',
+  'prazo de cancelamento encerrado': 'O prazo para cancelar pelo app acabou. Fale com a Carolyne pelo WhatsApp.',
+  'so consultas agendadas podem ser confirmadas': 'Esta consulta não está aguardando confirmação.',
 }
 
 const accountStatusMessages: Record<AccountStatus, string> = {
@@ -282,6 +318,135 @@ function buildAppData(state: State, setState: Store['setState'], reload: Store['
     deletePatientLog(id) {
       setState((current) => ({ ...current, patientLogs: current.patientLogs.filter((log) => log.id !== id) }))
     },
+    setMealFeedback(id, feedback) {
+      setState((current) => ({ ...current, mealLogs: current.mealLogs.map((log) => (log.id === id ? { ...log, feedback: feedback.trim() || undefined } : log)) }))
+      toast.success(feedback.trim() ? 'Retorno enviado à paciente' : 'Retorno apagado')
+    },
+    async addDocument(input, file) {
+      if (file.size > 15 * 1024 * 1024) {
+        toast.error('O arquivo passa de 15 MB.')
+        return false
+      }
+      if (!/^(application\/pdf|image\/(jpeg|png))$/.test(file.type)) {
+        toast.error('Envie PDF, JPG ou PNG.')
+        return false
+      }
+      const doc = { ...input, id: newId('doc'), createdAt: new Date().toISOString() }
+      if (conectado) {
+        try {
+          await servidor.enviarDocumento(doc, file)
+          toast.success('Arquivo enviado')
+          await reload()
+          return true
+        } catch (error) {
+          toast.error(servidor.mensagemDeErro(error))
+          return false
+        }
+      }
+      // Modo de teste: o arquivo fica no navegador (até 2 MB).
+      if (file.size > 2 * 1024 * 1024) {
+        toast.error('No modo de teste, o arquivo pode ter até 2 MB.')
+        return false
+      }
+      const path = await new Promise<string>((resolve) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.readAsDataURL(file)
+      })
+      setState((current) => ({ ...current, documents: [{ ...doc, path }, ...current.documents] }))
+      toast.success('Arquivo enviado')
+      return true
+    },
+    async documentUrl(doc) {
+      return conectado && !doc.path.startsWith('data:') ? servidor.linkDoDocumento(doc.path) : doc.path
+    },
+    updateDocument(id, update) {
+      setState((current) => ({ ...current, documents: current.documents.map((d) => (d.id === id ? { ...d, ...update } : d)) }))
+    },
+    deleteDocument(id) {
+      setState((current) => ({ ...current, documents: current.documents.filter((d) => d.id !== id) }))
+      toast.success('Arquivo excluído')
+    },
+    saveMaterial({ id, ...material }) {
+      const saved: Material = { ...material, id: id ?? newId('mat'), updatedAt: new Date().toISOString() }
+      setState((current) => ({ ...current, materials: id ? current.materials.map((m) => (m.id === id ? saved : m)) : [saved, ...current.materials] }))
+      toast.success(saved.published ? 'Material publicado' : 'Material salvo como rascunho')
+    },
+    deleteMaterial(id) {
+      setState((current) => ({ ...current, materials: current.materials.filter((m) => m.id !== id) }))
+      toast.success('Material excluído')
+    },
+    saveEntry({ id, ...entry }) {
+      setState((current) => {
+        const existing = current.entries.find((e) => e.id === id)
+        const saved: FinanceEntry = { ...entry, id: id ?? newId('fin'), createdAt: existing?.createdAt ?? new Date().toISOString() }
+        return { ...current, entries: existing ? current.entries.map((e) => (e.id === id ? saved : e)) : [...current.entries, saved] }
+      })
+      toast.success('Lançamento salvo')
+    },
+    deleteEntry(id) {
+      setState((current) => ({ ...current, entries: current.entries.filter((e) => e.id !== id) }))
+      toast.success('Lançamento excluído')
+    },
+    updateAgenda(agenda) {
+      setState((current) => ({ ...current, settings: { ...current.settings, agenda } }))
+      toast.success('Horários de atendimento salvos')
+    },
+    async busySlots(from, to) {
+      if (conectado) return servidor.horariosOcupados(from, to)
+      return state.appointments
+        .filter((a) => a.status === 'solicitada' || a.status === 'agendada' || a.status === 'confirmada')
+        .map((a) => ({ start: new Date(a.start), end: new Date(new Date(a.start).getTime() + a.durationMin * 60000) }))
+        .filter((b) => b.end > from && b.start < to)
+    },
+    async requestAppointment(patientId, start, mode, note) {
+      if (conectado) {
+        try {
+          await servidor.solicitarConsulta(start, mode, note)
+          await reload()
+          return null
+        } catch (error) {
+          return pedidoErros[servidor.mensagemDeErro(error)] ?? servidor.mensagemDeErro(error)
+        }
+      }
+      const durationMin = state.settings.agenda.durationMin
+      if (findConflict(state.appointments, start, durationMin)) return pedidoErros['horario acabou de ser ocupado']
+      const local = new Date(start.getTime() - start.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+      setState((current) => ({ ...current, appointments: [...current.appointments, { id: newId('a'), ownerId, patientId, start: local, durationMin, type: 'retorno', mode, status: 'solicitada', notes: note }] }))
+      return null
+    },
+    async myAppointment(id, action) {
+      if (conectado) {
+        try {
+          await servidor.minhaConsulta(id, action)
+          await reload()
+          return null
+        } catch (error) {
+          return pedidoErros[servidor.mensagemDeErro(error)] ?? servidor.mensagemDeErro(error)
+        }
+      }
+      setState((current) => ({ ...current, appointments: current.appointments.map((a) => (a.id === id ? { ...a, status: action === 'confirmar' ? 'confirmada' : 'cancelada' } : a)) }))
+      return null
+    },
+    async completeProfile(patientId, data) {
+      if (conectado) {
+        try {
+          await servidor.completarPerfil({ nascimento: data.birthDate, telefone: data.phone, nomePreferido: data.preferredName, aceitaNovidades: data.newsletter })
+          await reload()
+          toast.success('Perfil atualizado')
+          return true
+        } catch (error) {
+          toast.error(servidor.mensagemDeErro(error))
+          return false
+        }
+      }
+      setState((current) => ({
+        ...current,
+        patients: current.patients.map((p) => (p.id === patientId ? { ...p, birthDate: data.birthDate || p.birthDate, phone: data.phone || p.phone, preferredName: data.preferredName || p.preferredName } : p)),
+      }))
+      toast.success('Perfil atualizado')
+      return true
+    },
     resetDemo() {
       if (conectado) return void toast.error('Com o banco de verdade, os dados de exemplo não podem ser restaurados.')
       setState(seedState())
@@ -360,7 +525,8 @@ function CloudProvider({ children }: { children: ReactNode }) {
     if (sessionUserId === undefined) return
     setReady(false)
     if (sessionUserId === null) {
-      // Sem login só as configurações públicas (cadastro aberto ou fechado).
+      // Sem login só as configurações públicas (cadastro aberto ou fechado, aparência).
+      void servidor.aparenciaPublica()
       void servidor.nuvem!
         .from('configuracoes')
         .select('chave, valor')

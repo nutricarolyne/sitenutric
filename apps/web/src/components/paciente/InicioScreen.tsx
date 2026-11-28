@@ -56,7 +56,7 @@ export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps)
               <p className="text-sm text-muted first-letter:uppercase">
                 {formatDate(parseISO(next.start), 'EEEE')} · {formatTime(next.start)} · {next.mode === 'online' ? 'Online' : 'Presencial'}
               </p>
-              <p className="mt-1 text-xs font-semibold text-brand-700">{next.status === 'confirmada' ? 'Confirmada' : 'Agendada'}</p>
+              <p className="mt-1 text-xs font-semibold text-brand-700">{next.status === 'confirmada' ? 'Confirmada' : next.status === 'solicitada' ? 'Pedido enviado' : 'Agendada: confirme no app'}</p>
             </div>
           </div>
         ) : (
