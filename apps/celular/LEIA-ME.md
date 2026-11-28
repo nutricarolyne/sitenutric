@@ -28,6 +28,14 @@ O workflow **App Android (teste)** (`.github/workflows/app-android.yml`) gera o 
 - Sem os segredos da chave, o APK sai assinado com a chave de depuração, que muda a cada execução: para atualizar, é preciso desinstalar antes.
 - Com os segredos `ANDROID_KEYSTORE_BASE64` e `ANDROID_KEYSTORE_PASSWORD` no GitHub (Settings → Secrets and variables → Actions), todos os APKs saem com a mesma chave e atualizam por cima. A chave e a senha estão no computador, fora do repositório.
 
+## Notificações
+
+- **Lembrete de beber água** (aba Água): a paciente escolhe de quanto em quanto tempo (1 h a 3 h) e entre quais horários. Fica agendado no próprio celular para os próximos 7 dias e é renovado toda vez que o app abre. Funciona com o app fechado e sem internet.
+- **Aviso de consulta:** um dia antes e uma hora antes de cada consulta agendada ou confirmada.
+- **Testar notificações:** em Meu perfil.
+- Tocar na notificação abre a tela certa (Água ou Consultas).
+- **Push enviado pelo servidor** (ex.: a Carolyne publica uma dieta e a paciente recebe na hora) precisa de um projeto no Firebase (gratuito) e do arquivo `google-services.json`. Quando existir, entra o plugin `@capacitor/push-notifications` e uma função no Supabase para enviar.
+
 ## O que ainda falta para as lojas
 
 - **Identificador:** `br.com.nutricarol.app` foi escolhido para os testes. Depois de publicar na Google Play ele não muda mais: confirmar antes.

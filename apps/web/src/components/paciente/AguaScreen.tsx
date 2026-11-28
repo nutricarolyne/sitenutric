@@ -6,6 +6,7 @@ import { Leaf, Minus, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useAppData } from '../../data/store'
+import { LembreteAguaPanel } from './LembreteAgua'
 import { CopoDoDia, DesenhoRecipiente, type Recipiente } from './aguaDesenhos'
 import { Panel, PanelTitle, type PatientScreenProps } from './shared'
 
@@ -176,6 +177,8 @@ export function AguaScreen({ patient, profile, diet }: PatientScreenProps) {
           <p className="text-sm text-muted">Nenhum registro ainda hoje.</p>
         )}
       </Panel>
+
+      <LembreteAguaPanel />
 
       <Panel className="bg-sage-soft text-sage-ink">
         <p className="flex items-center gap-2 font-bold">
