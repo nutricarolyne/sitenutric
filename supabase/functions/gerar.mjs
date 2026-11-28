@@ -33,11 +33,16 @@ Deno.serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL')!
   const chave = Deno.env.get('OPENAI_API_KEY')
   const modelo = Deno.env.get('OPENAI_MODEL') ?? MODELO_PADRAO
-  const comoUsuario = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } } })
-  const { data: usuario } = await comoUsuario.auth.getUser()
+  // Chave secreta do projeto: a nova (SUPABASE_SECRET_KEYS) ou a antiga (service_role), a que existir.
+  let segredo = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  try {
+    segredo = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}').default ?? segredo
+  } catch { /* fica a antiga */ }
+  const servidor = createClient(url, segredo, { auth: { persistSession: false } })
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\\s+/i, '')
+  const { data: usuario } = token ? await servidor.auth.getUser(token) : { data: { user: null } }
   if (!usuario.user) return responder(401, { error: 'login' })
 
-  const servidor = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const [{ data: perfil }, { data: config }] = await Promise.all([
     servidor.from('perfis').select('situacao').eq('id', usuario.user.id).maybeSingle(),
     servidor.from('configuracoes').select('valor').eq('chave', 'analise_ia').maybeSingle(),
