@@ -1,0 +1,436 @@
+@import 'tailwindcss';
+
+/* Tokens do tema: as cores vêm do papel timbrado da Carolyne. Mude aqui para ajustar o site inteiro. */
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+
+  --color-sage: #b3baa5;
+  --color-sage-soft: #e9ebe0;
+  --color-sage-ink: #4e5843;
+  --color-gold: #e3c07f;
+
+  /* Fundo dos botões e destaques: continua escuro nos dois temas, com texto branco. */
+  --color-fill: #6f3340;
+  --color-fill-hover: #a14d5a;
+
+  --color-canvas: #f9f2ec;
+  --color-surface: #fffdfb;
+  --color-ink: #33262a;
+  --color-muted: #6f5c5a;
+  --color-line: #ecdfd6;
+
+  --color-brand-50: #fbeee9;
+  --color-brand-100: #f6dfd8;
+  --color-brand-300: #e6b3a8;
+  --color-brand-700: #a14d5a;
+  --color-brand-900: #6f3340;
+
+  /* Destaque claro usado sobre o rosa-escuro. Os nomes vêm do tema antigo. */
+  --color-lime: #fbe9e2;
+  --color-lime-soft: #e9ebe0;
+  --color-lime-ink: #4e5843;
+  --color-sky-soft: #f6dfd8;
+  --color-sky-ink: #6f3340;
+  --color-peach-soft: #fbe9e2;
+  --color-peach-ink: #8a4450;
+  --color-lilac-soft: #f3e7dd;
+  --color-lilac-ink: #6b4f3c;
+
+  --color-good: #3f6140;
+  --color-good-soft: #e6ecdc;
+  --color-warn: #855600;
+  --color-warn-soft: #fbf0d9;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe4e0;
+  --color-neutral-soft: #f1e8e1;
+
+  /* Contorno fino + sombra curta: cards mais nítidos, sem parecer flutuar. */
+  --shadow-card: 0 0 0 1px rgb(51 38 42 / 0.05), 0 1px 2px rgb(51 38 42 / 0.04), 0 10px 24px -14px rgb(51 38 42 / 0.14);
+
+  /* Fundo do menu lateral: mistura o fundo da página com o tom da marca, então acompanha qualquer paleta e tema. */
+  --color-sidebar: color-mix(in oklab, var(--color-canvas) 62%, var(--color-brand-100));
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
+/* Tema escuro só na tela: a impressão continua clara. */
+@media screen {
+  html[data-theme='dark'] {
+    color-scheme: dark;
+
+    --color-canvas: #1d1517;
+    --color-surface: #281d20;
+    --color-ink: #f5ebe6;
+    --color-muted: #c4b0ac;
+    --color-line: #3d2f32;
+
+    --color-brand-50: #33242a;
+    --color-brand-100: #3f2a30;
+    --color-brand-300: #7c4a54;
+    --color-brand-700: #f0a9b0;
+    --color-brand-900: #f7d5d0;
+    --color-fill: #9a4a59;
+    --color-fill-hover: #ac5666;
+
+    --color-lime-soft: #2f3128;
+    --color-lime-ink: #c7cfb8;
+    --color-sky-soft: #3f2a30;
+    --color-sky-ink: #f7d5d0;
+    --color-peach-soft: #41292b;
+    --color-peach-ink: #f5c4b4;
+    --color-lilac-soft: #392b28;
+    --color-lilac-ink: #e6cdb9;
+
+    --color-good: #b4cf9f;
+    --color-good-soft: #2a3324;
+    --color-warn: #f0c065;
+    --color-warn-soft: #33280f;
+    --color-danger: #ff8d7d;
+    --color-danger-soft: #3f1c19;
+    --color-neutral-soft: #33282b;
+
+    --color-sage: #5d6650;
+    --color-sage-soft: #23261f;
+    --color-sage-ink: #c7cfb8;
+
+    --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 24px -14px rgb(0 0 0 / 0.5);
+    --color-sidebar: color-mix(in oklab, var(--color-canvas) 70%, black);
+  }
+
+  /* O documento do plano acompanha o tema na tela, sem mudar o que sai no papel. */
+  html[data-theme='dark'] .plan-document {
+    color: var(--color-ink);
+  }
+
+  html[data-theme='dark'] .plan-title,
+  html[data-theme='dark'] .plan-heading {
+    color: #eea6ad;
+  }
+
+  html[data-theme='dark'] .plan-section {
+    border-top-color: var(--color-line);
+  }
+
+  html[data-theme='dark'] .plan-signature {
+    color: var(--color-muted);
+  }
+
+  /* A folha de impressão tem papel claro fixo. */
+  html[data-theme='dark'] .plan-print .plan-document {
+    color: #333;
+  }
+
+  html[data-theme='dark'] .plan-print .plan-title,
+  html[data-theme='dark'] .plan-print .plan-heading {
+    color: #b0646e;
+  }
+
+  html[data-theme='dark'] .plan-print .plan-section {
+    border-top-color: #d9c9bd;
+  }
+
+  html[data-theme='dark'] .plan-print .plan-signature {
+    color: #777;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing-page) {
+    scroll-behavior: smooth;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(60 30 38 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* Documento do plano alimentar: segue o Word da Carolyne. */
+.plan-document {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11pt;
+  line-height: 1.4;
+  color: #333;
+}
+
+.plan-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 800;
+  font-size: 20pt;
+  text-align: center;
+  text-transform: uppercase;
+  color: #b0646e;
+}
+
+.plan-patient {
+  margin-top: 2pt;
+  text-align: center;
+  font-weight: 700;
+}
+
+.plan-intro {
+  margin: 8pt 0 4pt;
+  text-align: center;
+}
+
+.plan-section {
+  margin-top: 14pt;
+  padding-top: 10pt;
+  border-top: 1px solid #d9c9bd;
+}
+
+.plan-heading {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 800;
+  font-size: 12.5pt;
+  text-transform: uppercase;
+  color: #b0646e;
+  break-after: avoid;
+}
+
+.plan-text {
+  margin-top: 4pt;
+}
+
+.plan-group {
+  margin-top: 7pt;
+  break-inside: avoid;
+}
+
+.plan-group-title {
+  font-weight: 700;
+  break-after: avoid;
+}
+
+.plan-list {
+  margin-top: 2pt;
+  padding-left: 16pt;
+  list-style: disc;
+}
+
+.plan-note {
+  margin-top: 6pt;
+  font-style: italic;
+}
+
+.plan-signature {
+  margin-top: 16pt;
+  text-align: center;
+  font-size: 9pt;
+  color: #777;
+}
+
+.plan-print {
+  position: relative;
+  width: 210mm;
+  margin: 0 auto;
+  background: #f9f2ec;
+}
+
+.plan-print-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.plan-print-paper {
+  display: none;
+}
+
+.plan-print-table {
+  position: relative;
+  width: 100%;
+}
+
+.plan-print-table td {
+  padding: 0 20mm;
+}
+
+.plan-print-top {
+  height: 22mm;
+}
+
+.plan-print-bottom {
+  height: 38mm;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body {
+    background: none;
+  }
+
+  .plan-print {
+    width: auto;
+    background: none;
+  }
+
+  .plan-print-toolbar {
+    display: none;
+  }
+
+  /* Fixa o papel timbrado no fundo de cada página impressa. */
+  .plan-print-paper {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Paletas que o admin escolhe em Aparência (src/config/palettes.ts). Sem data-palette vale a do papel timbrado, acima. */
+html[data-palette='salvia'] {
+  --color-canvas: #f2f4ee;
+  --color-surface: #fdfefb;
+  --color-ink: #262b24;
+  --color-muted: #5a6155;
+  --color-line: #dfe4d8;
+  --color-brand-50: #eef2e8;
+  --color-brand-100: #dfe7d6;
+  --color-brand-300: #b3c2a3;
+  --color-brand-700: #4f6b45;
+  --color-brand-900: #33472d;
+  --color-fill: #3d5636;
+  --color-fill-hover: #4f6b45;
+  --color-lime: #e8f0dc;
+  --color-sky-soft: #dfe7d6;
+  --color-sky-ink: #33472d;
+  --color-peach-soft: #f1ede2;
+  --color-peach-ink: #5e5332;
+  --color-neutral-soft: #e8ece3;
+}
+
+html[data-palette='lavanda'] {
+  --color-canvas: #f5f2f8;
+  --color-surface: #fefdff;
+  --color-ink: #2b2633;
+  --color-muted: #615a6b;
+  --color-line: #e4dded;
+  --color-brand-50: #f1ecf8;
+  --color-brand-100: #e5dcf2;
+  --color-brand-300: #bfaee0;
+  --color-brand-700: #6c4fa3;
+  --color-brand-900: #47336f;
+  --color-fill: #4f3a7d;
+  --color-fill-hover: #6c4fa3;
+  --color-lime: #efe8fa;
+  --color-sky-soft: #e5dcf2;
+  --color-sky-ink: #47336f;
+  --color-peach-soft: #f7e9ef;
+  --color-peach-ink: #7a3f5c;
+  --color-neutral-soft: #ece7f2;
+}
+
+html[data-palette='terracota'] {
+  --color-canvas: #f8f1ea;
+  --color-surface: #fffcf9;
+  --color-ink: #33261f;
+  --color-muted: #6c584c;
+  --color-line: #ecdccf;
+  --color-brand-50: #fbede3;
+  --color-brand-100: #f5dccb;
+  --color-brand-300: #e3ad8c;
+  --color-brand-700: #a2522c;
+  --color-brand-900: #6e3519;
+  --color-fill: #7a3c1d;
+  --color-fill-hover: #9a4c27;
+  --color-lime: #fae6d8;
+  --color-sky-soft: #f5dccb;
+  --color-sky-ink: #6e3519;
+  --color-peach-soft: #f6ead2;
+  --color-peach-ink: #73501b;
+  --color-neutral-soft: #f0e6dd;
+}
+
+@media screen {
+  html[data-palette='salvia'][data-theme='dark'] {
+    --color-canvas: #141813;
+    --color-surface: #1d221b;
+    --color-ink: #eef2ea;
+    --color-muted: #b2bba9;
+    --color-line: #323a2e;
+    --color-brand-50: #222a1f;
+    --color-brand-100: #2a3427;
+    --color-brand-300: #4f6146;
+    --color-brand-700: #a9c99a;
+    --color-brand-900: #d6e6cc;
+    --color-fill: #4a6640;
+    --color-fill-hover: #56744b;
+    --color-sky-soft: #2a3427;
+    --color-sky-ink: #d6e6cc;
+    --color-peach-soft: #2f2d22;
+    --color-peach-ink: #e3d6a8;
+    --color-neutral-soft: #272d24;
+  }
+
+  html[data-palette='lavanda'][data-theme='dark'] {
+    --color-canvas: #17141d;
+    --color-surface: #211c29;
+    --color-ink: #f1ecf7;
+    --color-muted: #bcb2c9;
+    --color-line: #372f42;
+    --color-brand-50: #29223a;
+    --color-brand-100: #322945;
+    --color-brand-300: #5c4a80;
+    --color-brand-700: #c9b5f0;
+    --color-brand-900: #e5dbfa;
+    --color-fill: #674f9c;
+    --color-fill-hover: #755cab;
+    --color-sky-soft: #322945;
+    --color-sky-ink: #e5dbfa;
+    --color-peach-soft: #38252f;
+    --color-peach-ink: #f0bfd5;
+    --color-neutral-soft: #2b2533;
+  }
+
+  html[data-palette='terracota'][data-theme='dark'] {
+    --color-canvas: #1c1511;
+    --color-surface: #271d18;
+    --color-ink: #f6ece5;
+    --color-muted: #c8b3a5;
+    --color-line: #3e2f27;
+    --color-brand-50: #35251c;
+    --color-brand-100: #422c20;
+    --color-brand-300: #80513a;
+    --color-brand-700: #f0b394;
+    --color-brand-900: #f8d8c6;
+    --color-fill: #94502f;
+    --color-fill-hover: #a35b38;
+    --color-sky-soft: #422c20;
+    --color-sky-ink: #f8d8c6;
+    --color-peach-soft: #3a2c18;
+    --color-peach-ink: #edd09a;
+    --color-neutral-soft: #33281f;
+  }
+}

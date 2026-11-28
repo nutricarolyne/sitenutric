@@ -1,0 +1,168 @@
+import type { Account, Appointment, FoodItem, MealLog, MealPlan, Patient, SectionTemplate, SiteSettings } from '@nutri/nucleo/types'
+import { DEFAULT_NUTRITIONIST_ID, seedAccounts } from './accounts'
+import { seedFoods } from './foods'
+import { seedAppointments, seedMealLogs, seedPatients, seedPlans, seedSectionTemplates } from './mock'
+
+// Camada única de leitura e gravação no navegador. Tudo o que o site guarda passa por aqui:
+// os dados do painel, a sessão, o tema e a aparência. O que vem do armazenamento é conferido
+// antes de chegar às telas; item estragado é descartado e o resto continua funcionando.
+// Quando existir o servidor, é este arquivo que troca o navegador pela API.
+
+export const STATE_KEY = 'painel-carolyne-v1'
+const CORRUPTED_KEY = `${STATE_KEY}-corrompido`
+
+export interface State {
+  patients: Patient[]
+  appointments: Appointment[]
+  plans: MealPlan[]
+  sectionTemplates: SectionTemplate[]
+  foods: FoodItem[]
+  accounts: Account[]
+  /** Diário alimentar das pacientes, com foto pequena e a análise da IA. */
+  mealLogs: MealLog[]
+  settings: SiteSettings
+}
+
+export const defaultSettings: SiteSettings = {
+  patientSignUp: true,
+  mealAnalysis: true,
+}
+
+export function readItem(key: string) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+/** Devolve false se o navegador não guardou (sem armazenamento ou sem espaço). */
+export function writeItem(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+    return true
+  } catch {
+    // Sem armazenamento, o valor vale até recarregar a página.
+    return false
+  }
+}
+
+export function removeItem(key: string) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Sem armazenamento não há o que apagar.
+  }
+}
+
+/** Avisa quando outra aba muda a mesma chave. Devolve a função que para de ouvir. */
+export function onOtherTabChange(key: string, listener: (value: string | null) => void) {
+  const handle = (event: StorageEvent) => event.key === key && listener(event.newValue)
+  window.addEventListener('storage', handle)
+  return () => window.removeEventListener('storage', handle)
+}
+
+type Item = Record<string, unknown>
+
+const isItem = (value: unknown): value is Item => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isText = (value: unknown): value is string => typeof value === 'string'
+
+/** Fica só com os itens que passam na conferência; o que não for lista vira a lista padrão. */
+function listOf<T>(value: unknown, fallback: () => T[], valid: (item: Item) => boolean, fix: (item: Item) => T = (item) => item as T) {
+  const saved = Array.isArray(value)
+  const source: unknown[] = saved ? value : fallback()
+  const items = source.filter((item): item is Item => isItem(item) && valid(item)).map(fix)
+  return { items, dropped: saved ? source.length - items.length : 0 }
+}
+
+/** Registros de antes das várias nutricionistas eram todos da Carolyne. */
+const withOwner = (item: Item) => ({ ...item, ownerId: isText(item.ownerId) ? item.ownerId : DEFAULT_NUTRITIONIST_ID })
+
+const roles = ['admin', 'nutricionista', 'paciente']
+
+/** Contas de exemplo ganham campos novos do perfil, e a de admin aparece se faltar. */
+function withSeedAccounts(accounts: Account[]) {
+  const seeds = seedAccounts()
+  const updated = accounts.map((account) => {
+    const seed = seeds.find((item) => item.id === account.id)
+    if (!seed) return account
+    const missing = Object.fromEntries(Object.entries(seed).filter(([key]) => account[key as keyof Account] === undefined))
+    return { ...account, ...missing }
+  })
+  const missingAdmins = seeds.filter((seed) => seed.role === 'admin' && !accounts.some((account) => account.id === seed.id))
+  return [...missingAdmins, ...updated]
+}
+
+/** Confere tudo o que foi lido e completa o que versões antigas não tinham. */
+export function normalizeState(raw: unknown): { state: State; dropped: number } {
+  const data = isItem(raw) ? raw : {}
+  const patients = listOf<Patient>(data.patients, seedPatients, (p) => isText(p.id) && isText(p.name), (p) =>
+    ({
+      ...withOwner(p),
+      record: isItem(p.record) ? p.record : {},
+      measurements: Array.isArray(p.measurements) ? p.measurements : [],
+      exams: Array.isArray(p.exams) ? p.exams : [],
+      bowel: Array.isArray(p.bowel) ? p.bowel : [],
+      payments: Array.isArray(p.payments) ? p.payments : [],
+    }) as unknown as Patient,
+  )
+  const appointments = listOf<Appointment>(data.appointments, seedAppointments, (a) => isText(a.id) && isText(a.patientId) && isText(a.start), (a) => withOwner(a) as unknown as Appointment)
+  const plans = listOf<MealPlan>(data.plans, seedPlans, (p) => isText(p.id) && Array.isArray(p.sections), (p) => withOwner(p) as unknown as MealPlan)
+  const sectionTemplates = listOf<SectionTemplate>(data.sectionTemplates, seedSectionTemplates, (t) => isText(t.id) && isText(t.name) && isItem(t.section), (t) => withOwner(t) as unknown as SectionTemplate)
+  const foods = listOf<FoodItem>(data.foods, seedFoods, (f) => isText(f.id) && isText(f.label), (f) => withOwner(f) as unknown as FoodItem)
+  const mealLogs = listOf<MealLog>(data.mealLogs, seedMealLogs, (m) => isText(m.id) && isText(m.patientId) && isText(m.createdAt) && isText(m.meal), (m) => withOwner(m) as unknown as MealLog)
+  const accounts = listOf<Account>(data.accounts, seedAccounts, (a) => isText(a.id) && isText(a.email) && isText(a.password) && roles.includes(a.role as string))
+
+  const saved = isItem(data.settings) ? data.settings : {}
+  const settings: SiteSettings = {
+    patientSignUp: typeof saved.patientSignUp === 'boolean' ? saved.patientSignUp : defaultSettings.patientSignUp,
+    mealAnalysis: typeof saved.mealAnalysis === 'boolean' ? saved.mealAnalysis : defaultSettings.mealAnalysis,
+  }
+
+  const parts = [patients, appointments, plans, sectionTemplates, foods, accounts, mealLogs]
+  return {
+    state: {
+      patients: patients.items,
+      appointments: appointments.items,
+      plans: plans.items,
+      sectionTemplates: sectionTemplates.items,
+      foods: foods.items,
+      accounts: withSeedAccounts(accounts.items),
+      mealLogs: mealLogs.items,
+      settings,
+    },
+    dropped: parts.reduce((total, part) => total + part.dropped, 0),
+  }
+}
+
+export const seedState = (): State => normalizeState({}).state
+
+/** Lê os dados do painel. Se o texto salvo estiver estragado, guarda uma cópia dele e volta aos dados de exemplo. */
+export function loadState(): State {
+  const saved = readItem(STATE_KEY)
+  if (!saved) return seedState()
+  try {
+    const { state, dropped } = normalizeState(JSON.parse(saved))
+    if (dropped) console.warn(`[dados] ${dropped} registro(s) com formato inválido foram ignorados.`)
+    return state
+  } catch {
+    writeItem(CORRUPTED_KEY, saved)
+    console.warn(`[dados] Os dados salvos estavam corrompidos. Uma cópia ficou em "${CORRUPTED_KEY}".`)
+    return seedState()
+  }
+}
+
+/** Devolve false se não coube no navegador; quem chama avisa a pessoa. */
+export function saveState(state: State) {
+  return writeItem(STATE_KEY, JSON.stringify(state))
+}
+
+/** Lê o que outra aba gravou, com a mesma conferência. Devolve null se não der para ler. */
+export function parseState(value: string | null) {
+  if (!value) return null
+  try {
+    return normalizeState(JSON.parse(value)).state
+  } catch {
+    return null
+  }
+}

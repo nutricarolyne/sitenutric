@@ -1,0 +1,22 @@
+# Dependências e builds (o GitHub Actions gera de novo)
+node_modules/
+dist/
+
+# Chaves e segredos: nunca vão para o repositório
+.env
+.env.*
+!.env.example
+*.local
+
+# Backups e cópias de trabalho
+*.tgz
+*.zip
+.sync/
+*outputs/
+
+# Anotações que ficam só no computador
+notas/local/
+
+# Sistema
+.DS_Store
+Thumbs.db

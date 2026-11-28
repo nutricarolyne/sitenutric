@@ -1,0 +1,23 @@
+{
+  "name": "nutri-plataforma",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Plataforma para nutricionistas: site, painel, área da paciente e, depois, app de celular e servidor.",
+  "workspaces": [
+    "apps/*",
+    "pacotes/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @nutri/web",
+    "build": "npm run build -w @nutri/web",
+    "preview": "npm run preview -w @nutri/web",
+    "test": "npm run test --workspaces --if-present",
+    "verificar": "npm run verificar --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}

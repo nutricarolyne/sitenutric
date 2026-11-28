@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Carolyne Pereira | Nutricionista da saúde da mulher</title>
+    <meta name="description" content="Nutrição feminina com acolhimento, estratégia e leveza. Carolyne Pereira, nutricionista da saúde da mulher." />
+    <!-- App instalável no celular (PWA): ícone na tela inicial e abertura sem a barra do navegador. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#6f3340" />
+    <link rel="icon" type="image/png" href="/icones/icone-192.png" />
+    <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Carolyne" />
+    <script>
+      // Aplica o tema e a paleta salvos antes de desenhar a página, para não piscar.
+      // A escolha da pessoa no botão de sol e lua vale mais que o tema padrão do admin.
+      try {
+        var aparencia = JSON.parse(localStorage.getItem("painel-carolyne-aparencia") || "{}")
+        if (aparencia.palette && aparencia.palette !== "rose") document.documentElement.dataset.palette = aparencia.palette
+        var tema = localStorage.getItem("painel-carolyne-tema")
+        var padrao = aparencia.defaultTheme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : aparencia.defaultTheme
+        if ((tema || padrao) === "dark") document.documentElement.dataset.theme = "dark"
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

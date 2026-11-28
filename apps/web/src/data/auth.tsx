@@ -1,0 +1,113 @@
+import type { Account } from '@nutri/nucleo/types'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Navigate, Outlet, useLocation } from 'react-router'
+import { onOtherTabChange, readItem, removeItem, writeItem } from './storage'
+import { useAppData } from './store'
+
+// Login do modo de teste: organiza as telas, mas não protege dados. A proteção real depende do servidor.
+
+const SESSION_KEY = 'painel-carolyne-sessao'
+/** Depois disso, a pessoa precisa entrar de novo. */
+const SESSION_HOURS = 12
+export const WAITING_PATH = '/aguardando-aprovacao'
+
+interface Auth {
+  account: Account | null
+  login: (email: string, password: string) => { account: Account } | { error: string }
+  /** Entra direto com uma conta que acabou de ser criada. */
+  startSession: (account: Account) => void
+  logout: () => void
+}
+
+const AuthContext = createContext<Auth | null>(null)
+
+/** Conta recusada ou bloqueada não entra, e a sessão aberta dela termina. */
+const canEnter = (account: Account) => account.status !== 'recusado' && account.status !== 'bloqueado'
+
+interface Session {
+  id: string
+  /** Data e hora (ISO) em que a sessão deixa de valer. */
+  expiresAt: string
+}
+
+/** Sessão salva, ou null se não existir, estiver estragada ou vencida. */
+function parseSession(value: string | null): Session | null {
+  if (!value) return null
+  try {
+    const session = JSON.parse(value) as Partial<Session>
+    if (typeof session.id !== 'string' || typeof session.expiresAt !== 'string') return null
+    return Date.parse(session.expiresAt) > Date.now() ? (session as Session) : null
+  } catch {
+    return null
+  }
+}
+
+function openSession(id: string): Session {
+  const session = { id, expiresAt: new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000).toISOString() }
+  writeItem(SESSION_KEY, JSON.stringify(session))
+  return session
+}
+
+function closeSession() {
+  removeItem(SESSION_KEY)
+  return null
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { accounts } = useAppData()
+  const [session, setSession] = useState(() => parseSession(readItem(SESSION_KEY)))
+
+  // Entrar ou sair em outra aba vale aqui também.
+  useEffect(() => onOtherTabChange(SESSION_KEY, (value) => setSession(parseSession(value))), [])
+
+  // Fecha a sessão quando ela vence, mesmo com a página aberta.
+  useEffect(() => {
+    if (!session) return
+    const timer = setTimeout(() => setSession(closeSession()), Math.max(0, Date.parse(session.expiresAt) - Date.now()))
+    return () => clearTimeout(timer)
+  }, [session])
+
+  const value = useMemo<Auth>(() => {
+    const current = accounts.find((account) => account.id === session?.id)
+    return {
+      account: current && canEnter(current) ? current : null,
+      login(email, password) {
+        const account = accounts.find((item) => item.email === email.trim().toLowerCase() && item.password === password)
+        if (!account) return { error: 'E-mail ou senha incorretos.' }
+        if (account.status === 'recusado') return { error: 'Este cadastro não foi aprovado.' }
+        if (account.status === 'bloqueado') return { error: 'Esta conta está bloqueada.' }
+        setSession(openSession(account.id))
+        return { account }
+      },
+      startSession(account) {
+        setSession(openSession(account.id))
+      },
+      logout() {
+        setSession(closeSession())
+      },
+    }
+  }, [accounts, session])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth precisa estar dentro de AuthProvider')
+  return context
+}
+
+export function homeFor(account: Account) {
+  if (account.status === 'pendente') return WAITING_PATH
+  if (account.role === 'admin') return '/admin'
+  return account.role === 'nutricionista' ? '/painel' : '/minha-area'
+}
+
+/** Sem login vai para a entrada; com a conta errada ou ainda em aprovação volta para a própria área. */
+export function RequireRole({ role }: { role?: Account['role'] }) {
+  const { account } = useAuth()
+  const location = useLocation()
+  if (!account) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  if (account.status === 'pendente' || (role && account.role !== role)) return <Navigate to={homeFor(account)} replace />
+  return <Outlet />
+}

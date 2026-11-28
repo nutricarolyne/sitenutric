@@ -1,0 +1,14 @@
+# Texto com fim de linha LF no repositório; o Git converte no Windows quando precisar.
+* text=auto eol=lf
+
+# Scripts do Windows precisam de CRLF para rodar com dois cliques.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary

@@ -1,0 +1,52 @@
+# Publica o site no GitHub Pages a cada push na main.
+# Endereço: https://<dono>.github.io/<repositório>/ (hoje nutricarolynepereira.github.io/sitenutric/).
+# No Pages não há servidor: o site roda em modo de teste, com os dados no navegador de quem usa.
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Uma publicação por vez; a mais nova cancela a que está esperando.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build para o Pages
+        run: npm run build
+        env:
+          # O site fica dentro de /<repositório>/, e não na raiz do domínio.
+          BASE_PATH: /${{ github.event.repository.name }}/
+      - name: Abrir qualquer endereço do site (/login, /painel...)
+        # O Pages devolve 404.html para caminhos que não são arquivos; com uma cópia do app, as rotas funcionam.
+        run: cp apps/web/dist/index.html apps/web/dist/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

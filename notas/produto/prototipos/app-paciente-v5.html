@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nutri Carol | Aplicativo do paciente</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700;800&family=Montserrat:wght@400;500;600;700&display=swap');
+:root{--cream:#F9F2EC;--rose:#C1767F;--rose2:#E8BFC0;--sage:#A7B29A;--gold:#EAC47B;--ink:#51464A;--muted:#8C7F80;--white:#FFFCFA;--line:#EFE3DE;--shadow:0 14px 38px rgba(111,77,79,.10)}
+*{box-sizing:border-box}body{margin:0;background:#eee7e2;color:var(--ink);font-family:Lato,Montserrat,Arial,sans-serif}.app{max-width:430px;min-height:100vh;margin:0 auto;background:var(--cream);position:relative;overflow:hidden;padding-bottom:90px;box-shadow:0 0 45px #b9aaa455}.top{padding:22px 22px 15px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px}.logo{width:43px;height:43px;border-radius:50%;background:linear-gradient(145deg,#f1d6d0,#e8bfc0);display:grid;place-items:center;color:#fff;font-size:21px;border:1px solid #fff}.brand small{display:block;font-size:9px;letter-spacing:1.3px;color:var(--muted);font-weight:600}.brand strong{font:700 22px Lato,Montserrat,sans-serif;color:var(--rose)}.top-actions{display:flex;gap:9px}.round{width:38px;height:38px;border:1px solid #eadbd6;background:#fffaf7;border-radius:50%;display:grid;place-items:center;color:var(--rose);font-size:17px;cursor:pointer}.content{padding:0 18px 24px}.greeting{padding:8px 4px 18px}.eyebrow{font-size:10px;letter-spacing:1.6px;color:var(--rose);font-weight:700;text-transform:uppercase}.greeting h1{font:700 29px Lato,Montserrat,sans-serif;margin:5px 0 2px;color:#57464a}.greeting p{font-size:11px;color:var(--muted);margin:0}.hero{background:linear-gradient(125deg,#c1767f,#d89b9d 58%,#e8bfc0);border-radius:25px;padding:21px;color:white;position:relative;overflow:hidden;box-shadow:0 12px 25px #c1767f35}.hero:after{content:"";position:absolute;width:170px;height:170px;border:1px solid #ffffff55;border-radius:50%;right:-48px;top:-60px;box-shadow:0 0 0 18px #ffffff10,0 0 0 38px #ffffff0b}.hero .tag{font-size:9px;letter-spacing:1.5px;font-weight:700;opacity:.9}.hero h2{font:700 25px Lato,Montserrat,sans-serif;margin:8px 0 5px;max-width:235px;line-height:1.02}.hero p{font-size:10px;line-height:1.6;max-width:220px;margin:0 0 15px;color:#fff8f6}.hero button{background:#fffaf7;color:#a85e69;border:0;border-radius:20px;padding:10px 15px;font:700 10px Montserrat;cursor:pointer}.hero-art{position:absolute;right:15px;bottom:17px;font-size:75px;opacity:.95;filter:drop-shadow(0 7px 8px #874c5233)}.section-head{display:flex;align-items:center;justify-content:space-between;margin:23px 3px 12px}.section-head h3{font:700 21px Lato,Montserrat,sans-serif;margin:0}.section-head button{border:0;background:none;color:var(--rose);font:700 9px Montserrat;cursor:pointer}.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.quick button{border:1px solid #f0e3dd;background:#fffaf7;border-radius:17px;padding:12px 4px 10px;color:var(--ink);cursor:pointer;box-shadow:0 5px 13px #805a5510}.quick .ico{width:34px;height:34px;border-radius:12px;margin:0 auto 7px;display:grid;place-items:center;font-size:18px;background:#f5e3e0}.quick span{display:block;font-size:8px;font-weight:700}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px}.tile{background:#fffaf7;border:1px solid #f0e4df;border-radius:19px;padding:14px;min-height:116px;box-shadow:0 6px 16px #805a550a;cursor:pointer}.tile .tileico{font-size:23px}.tile h4{font:700 18px Lato,Montserrat,sans-serif;margin:8px 0 3px}.tile p{font-size:9px;color:var(--muted);line-height:1.5;margin:0}.wide{background:#fffaf7;border:1px solid #f0e4df;border-radius:20px;padding:15px;margin-top:11px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.muted{color:var(--muted);font-size:9px}.pill{border-radius:30px;background:#f4e4e1;color:#a65e69;padding:6px 9px;font-size:8px;font-weight:700}.progress{height:7px;border-radius:10px;background:#f0e6e1;margin:12px 0 7px;overflow:hidden}.progress span{display:block;height:100%;width:55%;background:linear-gradient(90deg,var(--rose),#e6b9b6);border-radius:10px}.water{display:flex;gap:6px;margin-top:11px}.water button{flex:1;border:1px solid #dce5dc;background:#f1f5ef;border-radius:11px;padding:9px 0;color:#75866d;font:700 9px Montserrat;cursor:pointer}.daily-preview{display:flex;gap:12px;align-items:center}.photo{width:74px;height:74px;border-radius:15px;background:linear-gradient(145deg,#e8c7b9,#d6d9c8);display:grid;place-items:center;font-size:34px;flex:none}.daily-preview h4{font:700 17px Lato,Montserrat,sans-serif;margin:0 0 3px}.daily-preview p{font-size:9px;color:var(--muted);line-height:1.5;margin:0}.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);background:#fffdfaee;backdrop-filter:blur(15px);border-top:1px solid #eddfda;display:grid;grid-template-columns:repeat(5,1fr);padding:10px 8px 17px;z-index:10}.nav button{border:0;background:none;color:#9b8d8c;font:600 8px Montserrat;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}.nav button b{font-size:19px;font-weight:400}.nav button.active{color:var(--rose)}.page{display:none}.page.active{display:block}.subhead{display:flex;align-items:center;gap:10px;margin:8px 0 18px}.back{border:1px solid var(--line);background:#fffaf7;border-radius:50%;width:34px;height:34px;color:var(--rose);cursor:pointer}.subhead h2{font:600 27px 'Cormorant Garamond';margin:0}.panel{background:#fffaf7;border:1px solid #f0e4df;border-radius:20px;padding:16px;margin-bottom:12px}.panel h3{font:700 20px Lato,Montserrat,sans-serif;margin:0 0 8px}.meal{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.meal:last-child{border:0}.mealicon{width:42px;height:42px;border-radius:14px;background:#f5e7e2;display:grid;place-items:center;font-size:21px}.meal strong{font-size:10px}.meal p{font-size:9px;color:var(--muted);margin:4px 0 0}.action{border:0;border-radius:20px;background:var(--rose);color:white;padding:11px 15px;font:700 9px Montserrat;cursor:pointer}.ghost{border:1px solid #e7c9c8;border-radius:20px;background:#fff8f5;color:var(--rose);padding:10px 13px;font:700 9px Montserrat;cursor:pointer}.field{width:100%;border:1px solid var(--line);background:white;border-radius:12px;padding:12px;font:10px Montserrat;color:var(--ink);margin:6px 0 10px}.feedphoto{height:175px;border-radius:16px;background:linear-gradient(135deg,#e8c7b9,#d6dfce);display:grid;place-items:center;font-size:75px;margin:10px 0}.chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.chip{padding:7px 10px;border-radius:20px;background:#f4e8e3;color:#9f6970;font-size:8px;font-weight:700}.toast{position:fixed;bottom:83px;left:50%;transform:translateX(-50%);background:#51464a;color:white;padding:11px 16px;border-radius:22px;font-size:10px;opacity:0;pointer-events:none;transition:.25s;z-index:20;white-space:nowrap}.toast.show{opacity:1}.smallnote{font-size:8px;color:var(--muted);line-height:1.5}.badge{font-size:8px;color:#78876d;background:#edf2e9;padding:5px 8px;border-radius:20px}
+
+/* Tema escuro: preserva a paleta da marca com contraste confortável. */
+.app.dark{--cream:#211f20;--rose:#d58b93;--rose2:#9e6970;--sage:#9eae91;--gold:#d8b56f;--ink:#f2e9e5;--muted:#c0b2ad;--white:#2d292a;--line:#494142;--shadow:0 14px 38px rgba(0,0,0,.22);background:var(--cream);color:var(--ink)}
+.app.dark .top{background:#211f20}
+.app.dark .brand strong{color:#e3a2a7}
+.app.dark .round,.app.dark .quick button,.app.dark .tile,.app.dark .wide,.app.dark .panel{background:#302b2d;border-color:#494142;color:var(--ink)}
+.app.dark .quick .ico,.app.dark .mealicon{background:#493638}
+.app.dark .hero{background:linear-gradient(125deg,#995c65,#b97880 58%,#cc9295)}
+.app.dark .hero button{background:#f8eeea;color:#87515a}
+.app.dark .nav{background:#282425ee;border-color:#494142}
+.app.dark .nav button{color:#b8a8a4}
+.app.dark .nav button.active{color:#e3a2a7}
+.app.dark .pill,.app.dark .chip{background:#493638;color:#f0c6c6}
+.app.dark .badge{background:#354234;color:#d0dfc7}
+.app.dark .progress{background:#4a4142}
+.app.dark .water button{background:#303c3e;border-color:#52696b;color:#c4dcde}
+.app.dark .field{background:#282425;border-color:#55494a;color:#f2e9e5}
+.app.dark .ghost,.app.dark .back{background:#302b2d;border-color:#76565b;color:#e3a2a7}
+.app.dark .action{background:#c1767f;color:white}
+.app.dark .tile p,.app.dark .muted,.app.dark .smallnote{color:#c0b2ad}
+.app.dark .meal{border-color:#494142}
+.app.dark .panel[style*="linear-gradient"]{color:var(--ink)}
+.app.dark .panel[style*="background:linear-gradient"]{background:linear-gradient(130deg,#463437,#383330)!important}
+.app.dark .toast{background:#f4e8e3;color:#51464a}
+
+@media(min-width:600px){body{padding:25px 0}.app{border-radius:28px;min-height:850px}.nav{position:absolute;border-radius:0 0 28px 28px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div class="brand"><div class="logo">✿</div><div><small>NUTRICIONISTA</small><strong>Carolyne Pereira</strong></div></div>
+ <div class="top-actions"><button class="round" onclick="toast('Você está em dia com suas novidades!')">♧</button><button class="round" onclick="show('perfil')">☺</button></div>
+</header>
+<main class="content">
+<section class="page active" id="inicio">
+ <div class="greeting"><div class="eyebrow">SEU ESPAÇO DE CUIDADO</div><h1>Olá, Mariana! <span style="font-size:22px">♡</span></h1><p>Um passo de cada vez. Seu cuidado cabe na vida real.</p></div>
+ <div class="hero"><div class="tag">SEU ACOMPANHAMENTO</div><h2>Seu cuidado continua por aqui.</h2><p>Encontre seu plano, registre sua rotina e acompanhe cada conquista.</p><button onclick="show('plano')">Ver meu plano alimentar →</button><div class="hero-art">🌷</div></div>
+ <div class="section-head"><h3>Acesso rápido</h3><button onclick="show('mais')">VER TUDO</button></div>
+ <div class="quick">
+  <button onclick="show('plano')"><div class="ico">🥗</div><span>Meu plano</span></button>
+  <button onclick="show('daily')"><div class="ico" style="background:#e9eee4">📸</div><span>Daily</span></button>
+  <button onclick="show('agua')"><div class="ico" style="background:#e7edf1">💧</div><span>Água</span></button>
+  <button onclick="show('desafios')"><div class="ico" style="background:#f7edda">🌟</div><span>Desafios</span></button>
+ </div>
+ <div class="section-head"><h3>Seu dia</h3><button onclick="show('plano')">PLANO COMPLETO</button></div>
+ <div class="panel">
+  <div class="row"><div><div class="eyebrow">QUARTA-FEIRA · 26 NOV</div><h3 style="margin:3px 0 0">Uma rotina possível</h3></div><span class="pill">3 refeições</span></div>
+  <div class="meal"><div class="mealicon">☕</div><div style="flex:1"><strong>Café da manhã</strong><p>Pão integral, ovos mexidos e fruta</p></div><span class="badge">Concluído</span></div>
+  <div class="meal"><div class="mealicon">🍲</div><div style="flex:1"><strong>Almoço</strong><p>Arroz, feijão, frango e legumes</p></div><span class="pill">Ver</span></div>
+  <div class="meal"><div class="mealicon">🍓</div><div style="flex:1"><strong>Lanche da tarde</strong><p>Iogurte natural com fruta</p></div><span class="pill">Ver</span></div>
+ </div>
+ <div class="grid2">
+  <div class="tile" onclick="show('agua')"><div class="row"><span class="tileico">💧</span><span class="pill">1,1 / 2 L</span></div><h4>Hidratação</h4><p>Seu registro de água de hoje.</p><div class="progress"><span style="width:55%"></span></div></div>
+  <div class="tile" onclick="show('evolucao')"><div class="tileico">🌱</div><h4>Minha evolução</h4><p>Acompanhe seus registros e conquistas.</p><div style="margin-top:12px" class="badge">Última atualização: 12 nov</div></div>
+ </div>
+ <div class="section-head"><h3>Do seu Daily</h3><button onclick="show('daily')">ABRIR DAILY</button></div>
+ <div class="wide daily-preview" onclick="show('daily')"><div class="photo">🥑</div><div><h4>Como foi sua refeição?</h4><p>Compartilhe uma foto, conte como se sentiu ou registre uma pequena conquista.</p><div class="chips"><span class="chip">+ Nova publicação</span></div></div></div>
+ <p class="smallnote" style="text-align:center;margin:18px 8px">Seu espaço de acompanhamento • Nutricionista Carolyne Pereira</p>
+</section>
+
+<section class="page" id="plano">
+ <div class="subhead"><button class="back" onclick="show('inicio')">‹</button><h2>Meu plano alimentar</h2></div>
+ <div class="panel" style="background:linear-gradient(120deg,#f1dfd9,#f8eee8)"><div class="eyebrow">PLANO ATUAL</div><h3>Uma alimentação possível para sua rotina</h3><p class="muted">Plano atualizado em 20 de novembro de 2026</p><span class="badge">Publicado pela sua nutricionista</span></div>
+ <div class="chips"><span class="chip">Hoje · Qua, 26</span><span class="chip">Qui, 27</span><span class="chip">Sex, 28</span><span class="chip">Sáb, 29</span></div>
+ <div class="panel"><div class="meal"><div class="mealicon">☕</div><div style="flex:1"><strong>Café da manhã · 7h–9h</strong><p>2 fatias de pão integral + 2 ovos mexidos + 1 porção de fruta</p></div><button class="ghost" onclick="toast('Substituições disponíveis no plano')">Trocas</button></div><div class="meal"><div class="mealicon">🍎</div><div style="flex:1"><strong>Lanche da manhã</strong><p>1 fruta + 1 porção de castanhas</p></div><button class="ghost" onclick="toast('Substituições disponíveis no plano')">Trocas</button></div><div class="meal"><div class="mealicon">🍛</div><div style="flex:1"><strong>Almoço</strong><p>Arroz, feijão, frango grelhado, salada e legumes</p></div><button class="ghost" onclick="toast('Substituições disponíveis no plano')">Trocas</button></div><div class="meal"><div class="mealicon">🥣</div><div style="flex:1"><strong>Lanche da tarde</strong><p>Iogurte natural com fruta</p></div><button class="ghost" onclick="toast('Substituições disponíveis no plano')">Trocas</button></div><div class="meal"><div class="mealicon">🍽️</div><div style="flex:1"><strong>Jantar</strong><p>Refeição conforme orientação individual</p></div><button class="ghost" onclick="toast('Substituições disponíveis no plano')">Trocas</button></div></div>
+ <div class="panel"><h3>Orientações da Carol</h3><p class="muted" style="line-height:1.7">Lembre-se: o plano é uma direção, não uma prova de perfeição. Adapte os horários à sua rotina e consulte as substituições quando precisar.</p></div>
+ <button class="action" onclick="show('compras')">Montar minha lista de compras</button>
+</section>
+
+<section class="page" id="daily">
+ <div class="subhead"><button class="back" onclick="show('inicio')">‹</button><h2>Meu Daily</h2></div>
+ <div class="panel" style="background:linear-gradient(120deg,#e8eee4,#f8eee8)"><h3>Seu cotidiano também importa.</h3><p class="muted">Registre refeições, sensações, dúvidas e pequenas conquistas. Sem julgamento.</p><button class="action" onclick="document.getElementById('postform').style.display='block'">＋ Nova publicação</button></div>
+ <div class="panel" id="postform" style="display:none"><h3>Compartilhe seu momento</h3><select class="field"><option>Almoço</option><option>Café da manhã</option><option>Lanche</option><option>Jantar</option><option>Receita</option><option>Outro momento</option></select><textarea class="field" rows="3" placeholder="Como foi esse momento para você?"></textarea><div class="row"><button class="ghost" onclick="toast('A seleção de fotos estará disponível na versão conectada')">＋ Adicionar foto</button><button class="action" onclick="toast('Publicação demonstrativa registrada!')">Publicar</button></div><p class="smallnote">Demonstração: publicação não é enviada a um servidor.</p></div>
+ <div class="panel"><div class="row"><strong style="font-size:10px">Mariana · Hoje, 12h42</strong><span class="pill">Almoço</span></div><div class="feedphoto">🥗</div><p style="font-size:10px;line-height:1.6">Preparei o almoço com mais calma hoje e consegui incluir os legumes que deixei pré-prontos. Facilitou muito!</p><div class="row"><span class="muted">♡ 3 interações · Carol comentou</span><button class="ghost" onclick="toast('Área de comentários demonstrativa')">Comentar</button></div></div>
+ <div class="panel"><div class="row"><strong style="font-size:10px">Mariana · Ontem, 19h10</strong><span class="pill">Conquista</span></div><div class="feedphoto" style="background:linear-gradient(135deg,#e6d8c8,#e8e9d8)">🌷</div><p style="font-size:10px;line-height:1.6">Consegui organizar minhas refeições da semana. Não ficou perfeito, mas ficou possível!</p><div class="row"><span class="muted">♡ 5 interações</span><button class="ghost" onclick="toast('Área de comentários demonstrativa')">Comentar</button></div></div>
+</section>
+
+<section class="page" id="desafios">
+ <div class="subhead"><button class="back" onclick="show('inicio')">‹</button><h2>Meus desafios</h2></div>
+ <div class="panel" style="background:linear-gradient(120deg,#f7edda,#f6e5df)"><div class="eyebrow">EM ANDAMENTO</div><h3>Pequenos cuidados, todos os dias</h3><p class="muted">7 dias para experimentar hábitos que cabem na sua rotina.</p><div class="progress"><span style="width:57%"></span></div><div class="row"><span class="muted">4 de 7 dias concluídos</span><span class="pill">57%</span></div></div>
+ <div class="panel"><h3>Hoje, escolha seu cuidado</h3><label class="meal"><input type="checkbox" onchange="toast('Seu registro foi marcado!')"><span style="font-size:10px">Incluí uma fruta ou vegetal em uma refeição</span></label><label class="meal"><input type="checkbox" onchange="toast('Seu registro foi marcado!')"><span style="font-size:10px">Fiz uma pausa para perceber minha fome e saciedade</span></label><label class="meal"><input type="checkbox" onchange="toast('Seu registro foi marcado!')"><span style="font-size:10px">Separei alguns minutos para cuidar de mim</span></label></div>
+ <div class="panel"><h3>Outros desafios</h3><div class="row"><span style="font-size:10px">Organização possível</span><span class="badge">Disponível em breve</span></div></div>
+</section>
+
+<section class="page" id="agua">
+ <div class="subhead"><button class="back" onclick="show('inicio')">‹</button><h2>Minha hidratação</h2></div>
+ <div class="panel" style="text-align:center;background:linear-gradient(140deg,#e8eff0,#f4f2e9)"><div style="font-size:42px">💧</div><div class="eyebrow">SEU REGISTRO DE HOJE</div><div style="font:700 40px Lato,Montserrat,sans-serif;color:#78939a" id="watercount">1.100 ml</div><p class="muted">Meta orientada: 2.000 ml</p><div class="progress"><span id="waterbar" style="width:55%;background:linear-gradient(90deg,#9ab9be,#c4d7d5)"></span></div><p class="smallnote">A meta exibida foi definida no seu acompanhamento.</p></div>
+ <div class="panel"><h3>Adicionar água</h3><div class="water"><button onclick="addWater(150)">+150 ml</button><button onclick="addWater(200)">+200 ml</button><button onclick="addWater(300)">+300 ml</button><button onclick="addWater(500)">+500 ml</button></div><button class="ghost" style="margin-top:10px;width:100%" onclick="addWater(250)">＋ Registrar 250 ml</button></div>
+</section>
+
+<section class="page" id="mais">
+ <div class="subhead"><button class="back" onclick="show('inicio')">‹</button><h2>Meu espaço</h2></div>
+ <div class="grid2">
+ <div class="tile" onclick="show('receitas')"><div class="tileico">🍓</div><h4>Receitas</h4><p>Ideias para sua rotina.</p></div>
+ <div class="tile" onclick="show('compras')"><div class="tileico">🛒</div><h4>Lista de compras</h4><p>Organize o que precisa.</p></div>
+ <div class="tile" onclick="show('evolucao')"><div class="tileico">🌱</div><h4>Minha evolução</h4><p>Seus registros e avaliações.</p></div>
+ <div class="tile" onclick="show('exames')"><div class="tileico">📄</div><h4>Exames</h4><p>Documentos compartilhados.</p></div>
+ <div class="tile" id="cycleTile" onclick="show('ciclo')"><div class="tileico">🌙</div><h4>Ciclo e sintomas</h4><p>Registre como está se sentindo.</p></div>
+ <div class="tile" id="pregnancyTile" style="display:none" onclick="show('gestacao')"><div class="tileico">🤰</div><h4>Minha gestação</h4><p>Acompanhe orientações e registros da gravidez.</p></div>
+ <div class="tile" onclick="show('materiais')"><div class="tileico">📚</div><h4>Materiais</h4><p>Orientações da Carol.</p></div>
+ <div class="tile" onclick="show('agenda')"><div class="tileico">🗓️</div><h4>Consultas</h4><p>Seus próximos encontros.</p></div>
+ <div class="tile" onclick="show('perfil')"><div class="tileico">⚙️</div><h4>Meu perfil</h4><p>Seus dados e preferências.</p></div>
+ </div>
+</section>
+
+<section class="page" id="receitas"><div class="subhead"><button class="back" onclick="show('mais')">‹</button><h2>Receitas</h2></div><div class="panel"><div class="feedphoto">🥞</div><span class="pill">Café da manhã</span><h3>Panqueca prática de banana</h3><p class="muted">Uma opção simples para variar o café da manhã.</p><button class="ghost" onclick="toast('Receita salva nos favoritos')">♡ Salvar receita</button></div><div class="panel"><div class="feedphoto">🥘</div><span class="pill">Almoço e jantar</span><h3>Almôndegas caseiras</h3><p class="muted">Uma preparação versátil para congelar e combinar com acompanhamentos.</p><button class="ghost" onclick="toast('Receita salva nos favoritos')">♡ Salvar receita</button></div></section>
+<section class="page" id="compras"><div class="subhead"><button class="back" onclick="show('mais')">‹</button><h2>Lista de compras</h2></div><div class="panel"><p class="muted">Lista demonstrativa gerada a partir do plano alimentar.</p><label class="meal"><input type="checkbox"> <span style="font-size:10px">Ovos</span></label><label class="meal"><input type="checkbox"> <span style="font-size:10px">Pão integral</span></label><label class="meal"><input type="checkbox"> <span style="font-size:10px">Banana e maçã</span></label><label class="meal"><input type="checkbox"> <span style="font-size:10px">Arroz e feijão</span></label><label class="meal"><input type="checkbox"> <span style="font-size:10px">Frango</span></label><label class="meal"><input type="checkbox"> <span style="font-size:10px">Legumes variados</span></label><button class="ghost" style="margin-top:12px" onclick="toast('Na versão conectada, a lista será sincronizada com seu plano')">＋ Adicionar item</button></div></section>
+<section class="page" id="evolucao"><div class="subhead"><button class="back" onclick="show('mais')">‹</button><h2>Minha evolução</h2></div><div class="panel"><div class="eyebrow">ACOMPANHAMENTO</div><h3>Seu caminho importa.</h3><p class="muted">Aqui você encontra avaliações e medidas que sua nutricionista compartilhou com você.</p><div class="grid2"><div class="tile"><span class="muted">Última avaliação</span><h4>12 nov 2026</h4></div><div class="tile"><span class="muted">Registros disponíveis</span><h4>3 avaliações</h4></div></div></div><div class="panel"><h3>Composição corporal</h3><p class="muted">Seus resultados detalhados aparecerão aqui quando forem publicados pela nutricionista.</p><span class="badge">Conteúdo demonstrativo</span></div></section>
+<section class="page" id="exames"><div class="subhead"><button class="back" onclick="show('mais')">‹</button><h2>Exames e documentos</h2></div><div class="panel"><div class="mealicon">📄</div><h3>Seus documentos compartilhados</h3><p class="muted">Os exames e arquivos disponibilizados pela sua nutricionista ficam organizados neste espaço.</p><div class="meal"><span>🧾</span><div style="flex:1"><strong>Orientações nutricionais</strong><p>Publicado em 20 nov 2026</p></div><span class="pill">PDF</span></div></div></section>
+<section class="page" id="ciclo"><div class="subhead"><button class="back" onclick="show('mais')">‹</button><h2>Ciclo e sintomas</h2></div>
+<div class="panel" style="background:linear-gradient(130deg,#f2e6e1,#f4eee6)">
+ <div class="eyebrow">SEU ACOMPANHAMENTO</div>
+ <h3>Você está grávida atualmente?</h3>
+ <p class="muted">Essa resposta ajuda a mostrar as ferramentas mais adequadas para o momento que você está vivendo.</p>
+ <div class="row" style="margin:12px 0">
+  <button class="ghost" id="notPregnantBtn" onclick="setPregnancy(false)">Não</button>
+  <button class="ghost" id="pregnantBtn" onclick="setPregnancy(true)">Sim, estou grávida</button>
+ </div>
+ <p class="smallnote">Se marcar que está grávida, esta área será substituída por Minha Gestação. Seus registros anteriores de ciclo serão preservados.</p>
+</div>
+<div class="panel"><h3>Como você está hoje?</h3><p class="muted">Registre informações para conversar com sua nutricionista.</p><label class="muted">Data</label><input class="field" type="date" value="2026-11-26"><label class="muted">O que você percebeu?</label><div class="chips"><span class="chip">Cólicas</span><span class="chip">Inchaço</span><span class="chip">Cansaço</span><span class="chip">Dor de cabeça</span><span class="chip">Alteração de apetite</span></div><textarea class="field" rows="3" placeholder="Quer contar mais alguma coisa?"></textarea><button class="action" onclick="toast('Registro demonstrativo salvo')">Salvar registro</button></div></section>
+<section class="page" id="materiais"><div class="subhead"><button class="back" onclick="show('mais')">‹</button><h2>Materiais</h2></div><div class="panel"><h3>Conteúdos para acompanhar seu cuidado</h3><div class="meal"><span class="mealicon">📘</span><div><strong>Montando refeições possíveis</strong><p>Guia prático · 8 páginas</p></div></div><div class="meal"><span class="mealicon">🌷</span><div><strong>Fome, saciedade e rotina</strong><p>Material educativo</p></div></div></div></section>
+<section class="page" id="agenda"><div class="subhead"><button class="back" onclick="show('mais')">‹</button><h2>Minhas consultas</h2></div><div class="panel"><div class="eyebrow">PRÓXIMO ENCONTRO</div><h3>Consulta de acompanhamento</h3><div style="font:700 24px Lato,Montserrat,sans-serif;color:var(--rose)">03 de dezembro · 14h30</div><p class="muted">Formato: online</p><span class="badge">Agendado</span></div></section>
+<section class="page" id="gestacao">
+ <div class="subhead"><button class="back" onclick="show('mais')">‹</button><h2>Minha gestação</h2></div>
+ <div class="panel" style="background:linear-gradient(130deg,#f2dfdc,#f5eee4)">
+  <div class="eyebrow">UM CUIDADO DE CADA VEZ</div>
+  <h3>Seu acompanhamento na gestação</h3>
+  <p class="muted" style="line-height:1.7">Um espaço para consultar as orientações compartilhadas pela sua nutricionista e registrar como você está se sentindo ao longo da gravidez.</p>
+  <div class="row" style="margin-top:12px"><span class="pill">Demonstração</span><span class="muted">Dados ilustrativos</span></div>
+ </div>
+ <div class="panel">
+  <h3>Datação da gestação</h3>
+  <p class="muted">Informe a data da última menstruação para calcular uma estimativa inicial.</p>
+  <label class="muted" for="dumInput">Data da última menstruação (DUM)</label>
+  <input class="field" id="dumInput" type="date" onchange="calculatePregnancy()">
+  <div class="grid2">
+   <div class="tile"><span class="muted">Data provável do parto</span><h4 id="dppOutput">Aguardando DUM</h4><p>Estimativa inicial: DUM + 280 dias</p></div>
+   <div class="tile"><span class="muted">Idade gestacional</span><h4 id="gaOutput">Aguardando DUM</h4><p>Atualizada pela data de hoje</p></div>
+  </div>
+  <p class="smallnote" style="margin-top:12px">O cálculo pela DUM é uma estimativa. A datação pode ser revisada e confirmada pela nutricionista no acompanhamento, considerando informações clínicas e ultrassonografia quando aplicável.</p>
+ </div>
+ <div class="panel" style="margin-top:12px"><h3>Orientações da Carol</h3><p class="muted" style="line-height:1.7">Aqui ficam os materiais e cuidados nutricionais que sua nutricionista disponibilizar para esta fase. As orientações são individualizadas e podem ser atualizadas ao longo da gestação.</p><span class="badge">1 orientação compartilhada</span></div>
+ <div class="panel"><h3>Como você está se sentindo?</h3><p class="muted">Conte sobre sua alimentação, apetite, desconfortos ou dúvidas para conversar com sua nutricionista.</p>
+  <div class="chips"><span class="chip">Enjoos</span><span class="chip">Azia</span><span class="chip">Constipação</span><span class="chip">Alteração de apetite</span><span class="chip">Aversões alimentares</span><span class="chip">Dificuldade para se alimentar</span></div>
+  <textarea class="field" rows="4" placeholder="Escreva seu relato..."></textarea>
+  <button class="action" onclick="toast('Relato demonstrativo registrado')">Enviar relato</button>
+  <p class="smallnote" style="margin-top:10px">Este espaço não é um canal de urgência. Em situações urgentes, procure atendimento de saúde.</p>
+ </div>
+ <div class="panel"><h3>Meus registros</h3><div class="meal"><span class="mealicon">📝</span><div><strong>Relatos e sintomas</strong><p>Consulte os registros enviados no acompanhamento.</p></div></div><div class="meal"><span class="mealicon">📄</span><div><strong>Exames e documentos</strong><p>Veja os arquivos disponibilizados pela sua equipe.</p></div></div></div>
+</section>
+<section class="page" id="perfil"><div class="subhead"><button class="back" onclick="show('inicio')">‹</button><h2>Meu perfil</h2></div><div class="panel" style="text-align:center"><div class="logo" style="margin:auto;width:65px;height:65px;font-size:28px">M</div><h3 style="margin:10px 0 3px">Mariana Oliveira</h3><p class="muted">Paciente desde março de 2026</p></div><div class="panel">
+ <h3>Aparência do aplicativo</h3>
+ <p class="muted">Escolha como prefere visualizar seu espaço.</p>
+ <div class="row" style="margin-top:12px">
+  <button class="ghost theme-choice" id="lightThemeBtn" onclick="setTheme('light')">☀️ Modo claro</button>
+  <button class="ghost theme-choice" id="darkThemeBtn" onclick="setTheme('dark')">🌙 Modo escuro</button>
+ </div>
+ <p class="smallnote" style="margin-top:10px">Sua preferência fica salva neste dispositivo nesta demonstração.</p>
+ </div>
+<div class="panel"><div class="meal"><strong>Meus dados pessoais</strong><span>›</span></div><div class="meal"><strong>Preferências e notificações</strong><span>›</span></div><div class="meal"><strong>Privacidade e segurança</strong><span>›</span></div><div class="meal"><strong>Ajuda e suporte</strong><span>›</span></div><button class="ghost" style="width:100%;margin-top:12px" onclick="toast('Demonstração: sair da conta')">Sair da conta</button></div></section>
+</main>
+<nav class="nav">
+ <button class="active" data-page="inicio" onclick="show('inicio')"><b>⌂</b>Início</button>
+ <button data-page="plano" onclick="show('plano')"><b>♡</b>Meu plano</button>
+ <button data-page="daily" onclick="show('daily')"><b>▧</b>Daily</button>
+ <button data-page="desafios" onclick="show('desafios')"><b>✧</b>Desafios</button>
+ <button data-page="mais" onclick="show('mais')"><b>☷</b>Mais</button>
+</nav>
+<div class="toast" id="toast"></div>
+</div>
+<script>
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));const page=document.getElementById(id);if(page)page.classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id || (id!=='inicio'&&id!=='plano'&&id!=='daily'&&id!=='desafios'&&id!=='mais'&&b.dataset.page==='mais')));window.scrollTo({top:0,behavior:'smooth'});}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.tt);window.tt=setTimeout(()=>t.classList.remove('show'),2300)}
+let water=1100;function addWater(n){water+=n;document.getElementById('watercount').textContent=water.toLocaleString('pt-BR')+' ml';document.getElementById('waterbar').style.width=Math.min(100,water/20)+'%';toast(n+' ml registrados!')}
+
+
+function setTheme(mode){
+ const app=document.querySelector('.app');
+ app.classList.toggle('dark',mode==='dark');
+ try{localStorage.setItem('nutriCarolTheme',mode);}catch(e){}
+ const light=document.getElementById('lightThemeBtn');
+ const dark=document.getElementById('darkThemeBtn');
+ if(light){light.style.background=mode==='light'?'#C1767F':'#fff8f5';light.style.color=mode==='light'?'#fff':'#C1767F';}
+ if(dark){dark.style.background=mode==='dark'?'#C1767F':'#fff8f5';dark.style.color=mode==='dark'?'#fff':'#C1767F';}
+ toast(mode==='dark'?'Modo escuro ativado':'Modo claro ativado');
+}
+try{if(localStorage.getItem('nutriCarolTheme')==='dark'){document.querySelector('.app').classList.add('dark');}}catch(e){}
+
+let isPregnant = false;
+function setPregnancy(value){
+ isPregnant = value;
+ const cycle = document.getElementById('cycleTile');
+ const pregnancy = document.getElementById('pregnancyTile');
+ if(cycle) cycle.style.display = value ? 'none' : 'block';
+ if(pregnancy) pregnancy.style.display = value ? 'block' : 'none';
+ document.getElementById('pregnantBtn').style.background = value ? '#C1767F' : '#fff8f5';
+ document.getElementById('pregnantBtn').style.color = value ? '#fff' : '#C1767F';
+ document.getElementById('notPregnantBtn').style.background = value ? '#fff8f5' : '#C1767F';
+ document.getElementById('notPregnantBtn').style.color = value ? '#C1767F' : '#fff';
+ toast(value ? 'Área Minha Gestação ativada' : 'Área Ciclo e sintomas ativada');
+ if(value){calculatePregnancy();show('gestacao');}
+ else {show('ciclo');}
+}
+function formatDateBR(date){
+ return date.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}).replace('.','');
+}
+function calculatePregnancy(){
+ const input=document.getElementById('dumInput');
+ const dppEl=document.getElementById('dppOutput');
+ const gaEl=document.getElementById('gaOutput');
+ if(!input.value){dppEl.textContent='Aguardando DUM';gaEl.textContent='Aguardando DUM';return;}
+ const parts=input.value.split('-').map(Number);
+ const dum=new Date(parts[0],parts[1]-1,parts[2],12);
+ const today=new Date();today.setHours(12,0,0,0);
+ if(dum>today){dppEl.textContent='Verifique a data';gaEl.textContent='Data futura';return;}
+ const dpp=new Date(dum);dpp.setDate(dpp.getDate()+280);
+ const days=Math.floor((today-dum)/86400000);
+ const weeks=Math.floor(days/7), remainder=days%7;
+ dppEl.textContent=formatDateBR(dpp);
+ gaEl.textContent=weeks+' sem. e '+remainder+' d';
+}
+</script>
+</body></html>

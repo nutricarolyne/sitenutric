@@ -1,0 +1,89 @@
+import { Route, Routes } from 'react-router'
+import { AdminLayout } from './components/admin/AdminLayout'
+import { AppLayout } from './components/layout/AppLayout'
+import { navItems } from './config/navigation'
+import { RequireRole, WAITING_PATH } from './data/auth'
+import { BioimpedancePrintPage } from './pages/BioimpedancePrintPage'
+import { CalendarPage } from './pages/CalendarPage'
+import { ComingSoonPage } from './pages/ComingSoonPage'
+import { DiaryFeedPage } from './pages/DiaryFeedPage'
+import { DietsPage } from './pages/DietsPage'
+import { HomePage } from './pages/HomePage'
+import { LandingPage } from './pages/LandingPage'
+import { LoginPage } from './pages/LoginPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { PatientAreaPage } from './pages/PatientAreaPage'
+import { PatientDetailPage } from './pages/PatientDetailPage'
+import { PatientsPage } from './pages/PatientsPage'
+import { PlanEditorPage } from './pages/PlanEditorPage'
+import { PlanPrintPage } from './pages/PlanPrintPage'
+import { PlansPage } from './pages/PlansPage'
+import { PreRegistrationPage } from './pages/PreRegistrationPage'
+import { PresentialRegistrationPage } from './pages/PresentialRegistrationPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { SignUpPage } from './pages/SignUpPage'
+import { WaitingApprovalPage } from './pages/WaitingApprovalPage'
+import { AdminUsersPage } from './pages/admin/AdminAccountsPages'
+import { AppInstallPage } from './pages/AppInstallPage'
+import { AdminAppearancePage } from './pages/admin/AdminAppearancePage'
+import { AdminOverviewPage } from './pages/admin/AdminOverviewPage'
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage'
+import { AdminSystemPage } from './pages/admin/AdminSystemPage'
+
+export function App() {
+  return (
+    <Routes>
+      {/* Telas abertas. */}
+      <Route index element={<LandingPage />} />
+      <Route path="login" element={<LoginPage />} />
+      <Route path="criar-conta" element={<SignUpPage />} />
+      <Route path="app/:sistema?" element={<AppInstallPage />} />
+      <Route path={WAITING_PATH.slice(1)} element={<WaitingApprovalPage />} />
+      <Route path="pre-cadastro" element={<PreRegistrationPage />} />
+
+      {/* Qualquer conta; cada página confere se o documento é da paciente. */}
+      <Route element={<RequireRole />}>
+        <Route path="impressao/plano/:planId" element={<PlanPrintPage />} />
+        <Route path="impressao/bioimpedancia/:patientId/:measurementId" element={<BioimpedancePrintPage />} />
+      </Route>
+
+      <Route element={<RequireRole role="admin" />}>
+        <Route path="admin" element={<AdminLayout />}>
+          <Route index element={<AdminOverviewPage />} />
+          <Route path="usuarios" element={<AdminUsersPage />} />
+          <Route path="aparencia" element={<AdminAppearancePage />} />
+          <Route path="sistema" element={<AdminSystemPage />} />
+          <Route path="configuracoes" element={<AdminSettingsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<RequireRole role="paciente" />}>
+        <Route path="minha-area" element={<PatientAreaPage />} />
+      </Route>
+
+      <Route element={<RequireRole role="nutricionista" />}>
+        <Route element={<AppLayout />}>
+          <Route path="painel" element={<HomePage />} />
+          <Route path="pacientes" element={<PatientsPage />} />
+          <Route path="diario" element={<DiaryFeedPage />} />
+          <Route path="pacientes/novo" element={<PresentialRegistrationPage />} />
+          <Route path="pacientes/:id" element={<PatientDetailPage />} />
+          <Route path="pacientes/:id/cadastro" element={<PresentialRegistrationPage />} />
+          <Route path="calendario" element={<CalendarPage />} />
+          <Route path="dietas" element={<DietsPage />} />
+          <Route path="dietas/:planId" element={<PlanEditorPage />} />
+          <Route path="planos" element={<PlansPage />} />
+          <Route path="planos/:planId" element={<PlanEditorPage />} />
+          <Route path="perfil" element={<ProfilePage />} />
+          {navItems
+            .filter((item) => item.comingSoon)
+            .map((item) => (
+              <Route key={item.to} path={item.to} element={<ComingSoonPage title={item.label} />} />
+            ))}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+    </Routes>
+  )
+}
