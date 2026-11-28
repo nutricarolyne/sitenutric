@@ -1,3 +1,4 @@
+import { iaDisponivel } from '../../lib/servicos'
 import { useEffect, useState } from 'react'
 import { asset } from '../../lib/asset'
 
@@ -29,9 +30,8 @@ export function useAiStatus() {
   const [status, setStatus] = useState<AiStatus>('carregando')
   useEffect(() => {
     let active = true
-    fetch('/api/ia/status', { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : { disponivel: false }))
-      .then((body: { disponivel?: boolean }) => active && setStatus(body.disponivel ? 'disponivel' : 'indisponivel'))
+    iaDisponivel()
+      .then((disponivel) => active && setStatus(disponivel ? 'disponivel' : 'indisponivel'))
       .catch(() => active && setStatus('indisponivel'))
     return () => {
       active = false
@@ -60,6 +60,10 @@ export const aiErrorMessages: Record<string, string> = {
   cota: 'A conta da OpenAI está sem saldo ou no limite. Avise a administração do site.',
   tempo: 'A análise demorou demais. Tente de novo.',
   'resposta-invalida': 'A IA respondeu fora do formato esperado. Tente de novo.',
+  desligada: 'A análise com IA está desligada pela administração.',
+  login: 'Entre de novo na sua conta para usar a análise.',
+  bloqueado: 'Sua conta está bloqueada.',
+  'falha-ia': 'Não deu para analisar agora. Tente de novo.',
 }
 
 /** Chave do Cache Storage onde o service worker deixa a foto compartilhada de outro app. */

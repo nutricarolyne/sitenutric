@@ -1,5 +1,6 @@
 import type { GoogleReviewsData } from '@nutri/nucleo/googleReviews'
 import { formatNumber } from '@nutri/nucleo/text'
+import { buscarAvaliacoes } from '../../lib/servicos'
 import { useEffect, useState } from 'react'
 import { GoogleReviewsButton, ReviewCard, reviewItemClass, reviewsGridClass, Stars } from './ReviewCard'
 
@@ -9,9 +10,8 @@ export function useGoogleReviews() {
 
   useEffect(() => {
     let active = true
-    fetch('/api/avaliacoes')
-      .then((response) => (response.ok ? (response.json() as Promise<GoogleReviewsData>) : null))
-      .then((result) => {
+    buscarAvaliacoes()
+      .then(({ data: result }) => {
         if (active && result && result.reviews.length > 0) setData(result)
       })
       .catch(() => undefined)
