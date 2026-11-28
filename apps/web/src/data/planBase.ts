@@ -16,7 +16,7 @@ const section = (
 
 export function baseSections(): PlanSection[] {
   return [
-    section('texto', 'Temperos naturais 🌿', {
+    section('texto', 'Temperos naturais', {
       groups: [
         group(
           'Base para quase tudo (refogados)',
@@ -86,8 +86,8 @@ export function baseSections(): PlanSection[] {
         group(
           'Chás',
           'Chá verde - máximo 1 xícara por dia',
-          'Erva doce e/ou Gengibre - ✔ excelente para digestão e não interfere com os medicamentos.',
-          'Hortelã - ✔ excelentes para digestão e não interferem com os medicamentos. Sobre a azia, observe se piora. Se piorar, troque por erva-doce ou gengibre.',
+          'Erva doce e/ou Gengibre - excelente para digestão e não interfere com os medicamentos.',
+          'Hortelã - excelentes para digestão e não interferem com os medicamentos. Sobre a azia, observe se piora. Se piorar, troque por erva-doce ou gengibre.',
           'Cavalinha - ótimo diurético, porém uso ocasional, não fazer uso prolongado.',
           'Hibisco - máximo 1 xícara por dia.',
         ),

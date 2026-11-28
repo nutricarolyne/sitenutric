@@ -1,5 +1,5 @@
 import type { MealPlan, Patient } from '@nutri/nucleo/types'
-import { ChevronLeft, type LucideIcon } from 'lucide-react'
+import { Apple, ChevronLeft, Citrus, Coffee, Dumbbell, Moon, Salad, Soup, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Profile } from '../../data/profile'
 
@@ -76,17 +76,22 @@ export function Progress({ value, label }: { value: number; label: string }) {
   )
 }
 
-/** Emoji de cada refeição, pelo nome (só decoração). */
-export function mealEmoji(title: string) {
+/** Ícone de cada refeição, pelo nome (só decoração). */
+export function mealIcon(title: string): LucideIcon {
   const t = title.toLowerCase()
-  if (t.includes('acordar') || t.includes('jejum')) return '🍋'
-  if (t.includes('café')) return '☕'
-  if (t.includes('almoço')) return '🍛'
-  if (t.includes('jantar')) return '🍽️'
-  if (t.includes('ceia')) return '🌙'
-  if (t.includes('lanche')) return '🍎'
-  if (t.includes('treino')) return '💪'
-  return '🥗'
+  if (t.includes('acordar') || t.includes('jejum')) return Citrus
+  if (t.includes('café')) return Coffee
+  if (t.includes('almoço')) return Soup
+  if (t.includes('jantar')) return UtensilsCrossed
+  if (t.includes('ceia')) return Moon
+  if (t.includes('lanche')) return Apple
+  if (t.includes('treino')) return Dumbbell
+  return Salad
+}
+
+export function MealIcon({ title, className = 'size-5' }: { title: string; className?: string }) {
+  const Icon = mealIcon(title)
+  return <Icon className={className} aria-hidden />
 }
 
 /** Primeira linha útil de um grupo do plano, para o resumo da refeição. */

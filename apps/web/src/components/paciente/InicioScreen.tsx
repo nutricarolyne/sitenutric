@@ -9,7 +9,7 @@ import { contact } from '../../config/site'
 import { useAppData } from '../../data/store'
 import { isInstalled } from '../../lib/installApp'
 import { buttonClass } from '../ui/Button'
-import { mealEmoji, Panel, PanelTitle, Progress, type PatientScreenProps } from './shared'
+import { MealIcon, Panel, PanelTitle, Progress, type PatientScreenProps } from './shared'
 
 export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps) {
   const { appointments, patientLogs } = useAppData()
@@ -26,7 +26,7 @@ export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps)
     <div className="grid gap-4">
       <div>
         <p className="text-xs font-bold tracking-[0.14em] text-muted uppercase">{formatDate(new Date(), "EEEE · d 'de' MMMM")}</p>
-        <h1 className="mt-1 font-display text-3xl font-medium text-brand-900">Bom ter você por aqui, {firstName}. ♡</h1>
+        <h1 className="mt-1 font-display text-3xl font-medium text-brand-900">Bom ter você por aqui, {firstName}.</h1>
         <p className="mt-1 text-sm text-muted">Seu cuidado acontece nas pequenas escolhas de todos os dias.</p>
       </div>
 
@@ -72,7 +72,9 @@ export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps)
             <ul className="mt-3 grid gap-2">
               {meals.slice(0, 4).map((meal) => (
                 <li key={meal.id} className="flex items-center gap-3 rounded-2xl bg-canvas/60 px-3 py-2.5">
-                  <span className="text-xl" aria-hidden>{mealEmoji(meal.title)}</span>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                    <MealIcon title={meal.title} className="size-4.5" />
+                  </span>
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{meal.title}</span>
                   {done.has(meal.id) && <span className="text-xs font-bold text-good">Feita</span>}
                 </li>

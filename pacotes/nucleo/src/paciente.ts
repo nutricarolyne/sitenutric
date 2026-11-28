@@ -50,10 +50,14 @@ export function logsOf<K extends PatientLogKind>(logs: PatientLog[], patientId: 
 export const latestOf = <K extends PatientLogKind>(logs: PatientLog[], patientId: string, kind: K) => logsOf(logs, patientId, kind)[0]
 
 /** Água tomada num dia, em ml. */
+/** Água do dia em ml. Retiradas são registros negativos; o total nunca fica abaixo de zero. */
 export const waterOn = (logs: PatientLog[], patientId: string, date: string) =>
-  logsOf(logs, patientId, 'agua')
-    .filter((log) => log.date === date)
-    .reduce((total, log) => total + ((log.data as PatientLogData['agua']).ml || 0), 0)
+  Math.max(
+    0,
+    logsOf(logs, patientId, 'agua')
+      .filter((log) => log.date === date)
+      .reduce((total, log) => total + ((log.data as PatientLogData['agua']).ml || 0), 0),
+  )
 
 // ============================================================
 // Horários livres para a paciente pedir consulta
