@@ -23,6 +23,9 @@ C = {
     'escuro': '#6f3340',
     'texto': '#3b2a2e',
     'suave': '#8a6f74',
+    # Cores da identidade da Carolyne (perfil do GitHub), usadas no e-mail de confirmação.
+    'marca': '#c1767f',
+    'dourado': '#eac47b',
 }
 
 TITULO = "font-family:'Playfair Display',Georgia,'Times New Roman',serif"
@@ -46,7 +49,10 @@ def linhas(itens):
     )
 
 
-def email(*, preheader, titulo, saudacao, texto, botao, itens=(), aviso, rodape_extra=''):
+def email(*, preheader, titulo, saudacao, texto, botao, itens=(), aviso, rodape_extra='', faixa=None, cor_aviso=None):
+    """faixa: par de cores da faixa do topo; cor_aviso: cor da borda do aviso. Sem elas, vale a paleta Rosé."""
+    faixa_ini, faixa_fim = faixa or (C['forte'], C['medio'])
+    cor_aviso = cor_aviso or C['forte']
     return f'''<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -61,7 +67,7 @@ def email(*, preheader, titulo, saudacao, texto, botao, itens=(), aviso, rodape_
 <tr><td align="center" style="padding:32px 16px;">
 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:{C["cartao"]};border-radius:18px;border:1px solid {C["borda"]};border-collapse:separate;overflow:hidden;">
-<tr><td style="height:5px;line-height:5px;font-size:0;background:{C["forte"]};background-image:linear-gradient(90deg,{C["forte"]},{C["medio"]});">&nbsp;</td></tr>
+<tr><td style="height:5px;line-height:5px;font-size:0;background:{faixa_ini};background-image:linear-gradient(90deg,{faixa_ini},{faixa_fim});">&nbsp;</td></tr>
 <tr><td style="padding:26px 28px 0;">
   <table role="presentation" cellpadding="0" cellspacing="0"><tr>
     <td style="vertical-align:middle;"><img src="{LOGO}" width="44" alt="" style="display:block;width:44px;height:auto;border:0;"></td>
@@ -82,7 +88,7 @@ def email(*, preheader, titulo, saudacao, texto, botao, itens=(), aviso, rodape_
   <p style="{CORPO};font-size:12px;line-height:1.5;color:{C["suave"]};margin:18px 0 4px;">Se o botão não abrir, copie este endereço no navegador:</p>
   <p style="{CORPO};font-size:12px;line-height:1.5;margin:0 0 20px;word-break:break-all;"><a href="{{{{ .ConfirmationURL }}}}" style="color:{C["forte"]};">{{{{ .ConfirmationURL }}}}</a></p>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 26px;"><tr>
-    <td style="{CORPO};background:{C["claro"]};border-left:3px solid {C["forte"]};border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.5;color:{C["escuro"]};">{aviso}</td>
+    <td style="{CORPO};background:{C["claro"]};border-left:3px solid {cor_aviso};border-radius:8px;padding:12px 14px;font-size:12.5px;line-height:1.5;color:{C["escuro"]};">{aviso}</td>
   </tr></table>
 </td></tr>
 </table>
@@ -113,12 +119,14 @@ MODELOS = {
     'confirmar-cadastro': dict(
         assunto='Confirme o seu e-mail para entrar',
         preheader='Falta só um passo para acessar a sua área.',
-        titulo='Confirme o seu e-mail',
+        titulo='Confirme seu e-mail',
         saudacao=OLA,
         texto='Você criou uma conta no site da nutricionista <strong>Carolyne Pereira</strong>. Toque no botão abaixo para confirmar o seu e-mail e acessar a sua área.',
         botao='Confirmar meu e-mail',
         itens=[('Conta', '{{ .Email }}')],
         aviso='Se você não criou esta conta, pode ignorar este e-mail. Nada vai acontecer.',
+        faixa=(C['marca'], C['dourado']),
+        cor_aviso=C['marca'],
     ),
     'nova-senha': dict(
         assunto='Crie uma senha nova',
