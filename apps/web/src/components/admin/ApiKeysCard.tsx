@@ -1,14 +1,53 @@
-import { KeyRound, Save, Trash2 } from 'lucide-react'
+import { ExternalLink, KeyRound, Save, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
+import { conectado } from '../../data/nuvem'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { SectionCard } from '../ui/Card'
 import { useConfirm } from '../ui/ConfirmDialog'
 import { inputClass } from '../ui/Field'
 
-// Envia chaves de API direto para o arquivo apps/web/.env.local deste computador, pela rota /api/chaves.
+// Modo de teste: envia chaves de API direto para o arquivo apps/web/.env.local deste computador, pela rota /api/chaves.
 // A tela nunca recebe a chave de volta: só se ela existe e os últimos 4 caracteres.
+// Com o Supabase, as chaves ficam nos segredos das funções do servidor e não passam por esta tela.
+
+/** Segredos que as funções do Supabase usam (o nome é o que vai em Edge Functions → Secrets). */
+const segredosDoSupabase = [
+  { name: 'GOOGLE_PLACES_API_KEY', label: 'Avaliações do Google', help: 'Chave da Places API (New), no Google Cloud.' },
+  { name: 'OPENAI_API_KEY', label: 'Análise de prato com IA', help: 'Chave da API da OpenAI. Opcional: OPENAI_MODEL troca o modelo.' },
+]
+
+/** Página de segredos do projeto no painel do Supabase, montada a partir do endereço público do projeto. */
+const projetoSupabase = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1]
+const linkDosSegredos = projetoSupabase ? `https://supabase.com/dashboard/project/${projetoSupabase}/functions/secrets` : 'https://supabase.com/dashboard'
+
+function SupabaseSecretsCard() {
+  return (
+    <SectionCard title="Chaves de API" action={<KeyRound className="size-4 text-muted" aria-hidden />}>
+      <p className="px-5 pb-2 text-sm text-muted md:px-6">
+        No site publicado, as chaves ficam nos segredos das funções do servidor, no painel do Supabase. Por segurança elas não passam por esta tela: o
+        resultado aparece em Serviços e APIs, logo abaixo.
+      </p>
+      <ul className="divide-y divide-line">
+        {segredosDoSupabase.map((item) => (
+          <li key={item.name} className="grid gap-0.5 px-5 py-3 md:px-6">
+            <span className="font-semibold">{item.label}</span>
+            <span className="text-sm text-muted">
+              <code className="text-xs">{item.name}</code> · {item.help}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="px-5 pt-1 pb-4 md:px-6">
+        <a href={linkDosSegredos} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
+          Abrir os segredos no Supabase
+          <ExternalLink className="size-3.5" aria-hidden />
+        </a>
+      </div>
+    </SectionCard>
+  )
+}
 
 interface KeyStatus {
   name: string
@@ -119,6 +158,10 @@ function KeyForm({ item, onChange }: { item: KeyStatus; onChange: (load: Load) =
 
 /** Cartão de chaves de API. onChange avisa a tela para verificar os serviços de novo. */
 export function ApiKeysCard({ onChange }: { onChange: () => void }) {
+  return conectado ? <SupabaseSecretsCard /> : <LocalKeysCard onChange={onChange} />
+}
+
+function LocalKeysCard({ onChange }: { onChange: () => void }) {
   const [load, setLoad] = useState<Load>({ state: 'carregando' })
 
   useEffect(() => {

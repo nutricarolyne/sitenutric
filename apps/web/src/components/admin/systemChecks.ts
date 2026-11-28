@@ -1,5 +1,5 @@
 import { buscarAvaliacoes, iaDisponivel } from '../../lib/servicos'
-import { conectado } from '../../data/nuvem'
+import { conectado, nuvem } from '../../data/nuvem'
 import { isValidCpf } from '@nutri/nucleo/cpf'
 import { formatShortDate } from '@nutri/nucleo/dates'
 import { matchFoods } from '@nutri/nucleo/foodSearch'
@@ -98,18 +98,37 @@ async function checkAi(enabled: boolean): Promise<Pick<Check, 'status' | 'detail
   }
 }
 
+/** Com o Supabase, confere se o servidor de login responde e reconhece a sessão de quem está vendo a tela. */
+async function checkServer(): Promise<Pick<Check, 'status' | 'detail'>> {
+  if (!conectado) return { status: 'desligado', detail: 'Modo de teste: contas e fichas ficam neste navegador.' }
+  try {
+    const { data, error } = await nuvem!.auth.getUser()
+    if (error || !data.user) return { status: 'atencao', detail: 'O Supabase respondeu, mas não reconheceu a sessão. Saia e entre de novo.' }
+    return { status: 'ok', detail: 'Supabase (São Paulo) respondendo. Contas, fichas e arquivos ficam no banco, com as regras de acesso.' }
+  } catch {
+    return { status: 'erro', detail: 'O Supabase não respondeu. Confira a internet ou o status do projeto no Supabase.' }
+  }
+}
+
 async function runChecks(data: Data): Promise<Check[]> {
   const off = (detail: string) => ({ status: 'desligado' as const, detail })
-  const [google, ai] = await Promise.all([checkGoogleReviews(), checkAi(data.settings.mealAnalysis)])
+  const [google, ai, server] = await Promise.all([checkGoogleReviews(), checkAi(data.settings.mealAnalysis), checkServer()])
   return [
     { id: 'google', group: 'servicos', label: 'Avaliações do Google', ...google },
     { id: 'ia', group: 'servicos', label: 'Análise de prato com IA (OpenAI)', ...ai },
     { id: 'internet', group: 'servicos', label: 'Conexão com a internet', ...(navigator.onLine ? { status: 'ok', detail: 'Conectado.' } : { status: 'erro', detail: 'Sem conexão. Avaliações e WhatsApp não abrem.' }) },
     { id: 'whatsapp', group: 'servicos', label: 'WhatsApp de contato', ...(whatsappLink(contact.phone, '') ? { status: 'ok', detail: `Botões abrem conversa com ${contact.phone}.` } : { status: 'atencao', detail: 'Telefone de contato ausente ou incompleto em src/config/site.ts.' }) },
-    { id: 'servidor', group: 'servicos', label: 'Servidor e banco de dados', ...off('Ainda não existe. No modo de teste, contas e fichas ficam neste navegador.') },
-    { id: 'login-google', group: 'servicos', label: 'Entrar com Google', ...off('Depende do servidor. Hoje o botão só mostra um aviso.') },
-    { id: 'login-apple', group: 'servicos', label: 'Entrar com Apple', ...off('Depende do servidor. Hoje o botão só mostra um aviso.') },
-    { id: 'email', group: 'servicos', label: 'Envio de e-mails', ...off('Recuperar senha e avisos por e-mail ainda não existem.') },
+    { id: 'servidor', group: 'servicos', label: 'Servidor e banco de dados', ...server },
+    { id: 'login-google', group: 'servicos', label: 'Entrar com Google', ...off(conectado ? 'Falta ligar o Google em Supabase → Authentication → Sign In / Providers (chave grátis do Google Cloud) e programar o botão. Hoje o botão só mostra um aviso.' : 'Só funciona com o site ligado ao Supabase. Hoje o botão só mostra um aviso.') },
+    { id: 'login-apple', group: 'servicos', label: 'Entrar com Apple', ...off(conectado ? 'Falta a conta Apple Developer (paga, anual), ligar a Apple em Supabase → Authentication → Sign In / Providers e programar o botão. Hoje o botão só mostra um aviso.' : 'Só funciona com o site ligado ao Supabase. Hoje o botão só mostra um aviso.') },
+    {
+      id: 'email',
+      group: 'servicos',
+      label: 'Envio de e-mails',
+      ...(conectado
+        ? { status: 'ok', detail: 'Recuperar senha, convite e confirmação de cadastro saem pelo Supabase, com o remetente e os modelos de Authentication → Emails.' }
+        : off('Modo de teste: recuperar senha e avisos por e-mail só funcionam com o site ligado ao Supabase.')),
+    },
     { id: 'taco', group: 'servicos', label: 'Cálculo de calorias (TACO)', ...off('Aguardando autorização para usar a tabela TACO.') },
     { id: 'cpf', group: 'funcoes', label: 'Validação de CPF', ...selfTest(() => isValidCpf('529.982.247-25') && !isValidCpf('529.982.247-24'), 'Aceita CPF válido e recusa dígito errado.') },
     { id: 'busca', group: 'funcoes', label: 'Busca de alimentos', ...selfTest(() => matchFoods([{ label: '1 maçã média' }], 'maca').length === 1, 'Encontra “maçã” digitando “maca”.') },
