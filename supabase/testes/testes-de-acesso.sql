@@ -1,4 +1,5 @@
--- Testes das regras de acesso (RLS), do convite, do bloqueio, dos arquivos e da agenda.
+-- Testes das regras de acesso (RLS), do convite, do bloqueio, dos arquivos, da agenda,
+-- dos registros da paciente no app e do pré-cadastro sem login.
 -- Roda no SQL Editor do Supabase. Tudo acontece dentro de uma transação que é desfeita no fim:
 -- nenhuma conta, ficha ou arquivo de teste fica no banco. O resultado aparece como mensagem de erro
 -- "RESULTADO ..." (é assim que o desfazer acontece). Se aparecer "FALHOU", alguma regra está errada.
@@ -179,6 +180,43 @@ begin
   exception when unique_violation then ok := ok + 1;
   end;
 
+  -- 23. B registra água na própria ficha
+  perform pg_temp.como(b);
+  insert into public.registros (paciente_id, tipo, dia, dados) values (pb, 'agua', current_date, '{"ml":300}');
+  ok := ok + 1;
+
+  -- 24. B não registra na ficha de C
+  begin
+    insert into public.registros (paciente_id, tipo, dia, dados) values (pc, 'agua', current_date, '{"ml":300}');
+    falhas := falhas || ' [24 B registrou na ficha de C]';
+  exception when insufficient_privilege then ok := ok + 1;
+  end;
+
+  -- 25. C não vê os registros de B
+  perform pg_temp.como(c);
+  select count(*) into qtd from public.registros;
+  if qtd = 0 then ok := ok + 1; else falhas := falhas || ' [25 C ve registros de B]'; end if;
+
+  -- 26. A nutricionista vê os registros das pacientes
+  perform pg_temp.como(n);
+  select count(*) into qtd from public.registros;
+  if qtd >= 1 then ok := ok + 1; else falhas := falhas || ' [26 nutri ve ' || qtd || ' registros]'; end if;
+
+  -- 27. Visitante envia o pré-cadastro: a ficha é criada, mas ele não lê nada de volta
+  perform pg_temp.como(null);
+  perform public.enviar_pre_cadastro('{"nome":"Visitante Teste","email":"v@teste.invalid","anotacoes":{"answers":{"objetivo":"teste"}}}');
+  execute 'reset role';
+  select count(*) into qtd from public.pacientes p join public.anotacoes_internas a on a.paciente_id = p.id where p.nome = 'Visitante Teste' and p.situacao = 'pre-cadastro';
+  if qtd = 1 then ok := ok + 1; else falhas := falhas || ' [27 pre-cadastro]'; end if;
+
+  -- 28. Paciente não exclui contas
+  perform pg_temp.como(b);
+  begin
+    perform public.excluir_conta(c);
+    falhas := falhas || ' [28 paciente excluiu conta]';
+  exception when insufficient_privilege then ok := ok + 1;
+  end;
+
   -- 22. As mudanças ficam registradas, sem o conteúdo
   execute 'reset role';
   select count(*) into qtd from public.registro where tabela = 'pacientes';
@@ -186,7 +224,7 @@ begin
 
   execute 'reset role';
   if falhas = '' then
-    raise exception 'RESULTADO: % de 22 testes passaram. Nada foi gravado (transacao desfeita).', ok;
+    raise exception 'RESULTADO: % de 28 testes passaram. Nada foi gravado (transacao desfeita).', ok;
   else
     raise exception 'RESULTADO: FALHOU em%. Passaram %. Nada foi gravado.', falhas, ok;
   end if;
