@@ -7,8 +7,9 @@ android {
         applicationId "br.com.nutricarol.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // No GitHub, cada build de teste tem um número maior (o app usa isso para saber se há versão nova).
+        versionCode (System.getenv('APP_VERSION_CODE') ?: '1').toInteger()
+        versionName System.getenv('APP_VERSION_NAME') ?: '0.1.0-local'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +17,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Assinatura do canal de teste: a chave fica nos segredos do GitHub, nunca no repositório.
+    def chave = System.getenv('ANDROID_KEYSTORE_FILE')
+    signingConfigs {
+        if (chave) {
+            teste {
+                storeFile file(chave)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'nutricarol'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (chave) signingConfig signingConfigs.teste
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

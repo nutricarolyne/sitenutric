@@ -14,7 +14,9 @@ import { contact } from '../../config/site'
 import { useAuth } from '../../data/auth'
 import { conectado } from '../../data/nuvem'
 import { useAppData } from '../../data/store'
+import { NOME_VERSAO_APP, verificarAgora } from '../../lib/atualizacao'
 import { isInstalled } from '../../lib/installApp'
+import { noApp } from '../../lib/nativo'
 import { EvolutionChart } from '../patients/EvolutionChart'
 import { BioimpedanceResult } from '../prontuario/BioimpedanceResult'
 import { Button, buttonClass } from '../ui/Button'
@@ -549,6 +551,15 @@ export function PerfilScreen({ patient, back }: Props) {
                 <Smartphone className="size-4 text-brand-700" aria-hidden />
                 Instalar o app no celular
               </Link>
+            </li>
+          )}
+          {noApp && (
+            <li>
+              <button type="button" onClick={() => void verificarAgora()} className="flex w-full cursor-pointer items-center gap-2 py-3 text-sm font-semibold">
+                <RotateCcw className="size-4 text-brand-700" aria-hidden />
+                Verificar atualizações
+                <span className="ml-auto text-xs font-normal text-muted">versão {NOME_VERSAO_APP}</span>
+              </button>
             </li>
           )}
           <li>

@@ -1,0 +1,85 @@
+# Gera o app Android (canal de teste) a cada mudança na main e publica o APK em Releases.
+# O app instalado consulta essas Releases para avisar que há versão nova.
+# Segredos usados (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64 e ANDROID_KEYSTORE_PASSWORD: chave que assina o app de teste.
+# Variáveis: VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY (as mesmas do site).
+name: App Android (teste)
+
+on:
+  push:
+    branches: [main]
+    paths: ['apps/**', 'pacotes/**', 'package-lock.json', '.github/workflows/app-android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION_CODE: ${{ github.run_number }}
+      APP_VERSION_NAME: 0.1.${{ github.run_number }}-teste
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Telas do site (dentro do app, na raiz)
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_APP_VERSION_CODE: ${{ github.run_number }}
+          VITE_APP_VERSION_NAME: 0.1.${{ github.run_number }}-teste
+      - name: Copiar as telas para o app
+        working-directory: apps/celular
+        run: npx cap sync android
+      - name: Chave de assinatura
+        env:
+          CHAVE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$CHAVE" ]; then
+            echo "$CHAVE" | base64 -d > "$RUNNER_TEMP/teste.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/teste.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sem ANDROID_KEYSTORE_BASE64: o APK sai com a chave de teste padrão. Instala, mas cada versão nova pede para desinstalar a anterior."
+          fi
+      - name: Gerar o APK
+        working-directory: apps/celular/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$ANDROID_KEYSTORE_FILE" ]; then
+            ./gradlew assembleRelease --console=plain
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Nutri-Carol-teste.apk"
+          else
+            ./gradlew assembleDebug --console=plain
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/Nutri-Carol-teste.apk"
+          fi
+          sha256sum "$RUNNER_TEMP/Nutri-Carol-teste.apk" | cut -d' ' -f1 > "$RUNNER_TEMP/Nutri-Carol-teste.apk.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nutri-Carol-teste
+          path: ${{ runner.temp }}/Nutri-Carol-teste.apk*
+      - name: Publicar em Releases (canal de teste)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "app-teste-${{ github.run_number }}" \
+            "$RUNNER_TEMP/Nutri-Carol-teste.apk" "$RUNNER_TEMP/Nutri-Carol-teste.apk.sha256" \
+            --prerelease --target "${{ github.sha }}" \
+            --title "Nutri Carol ${{ env.APP_VERSION_NAME }}" \
+            --notes "Versão de teste gerada a partir de ${{ github.sha }}. $(git log -1 --pretty=%s)"
