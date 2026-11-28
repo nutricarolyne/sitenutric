@@ -71,6 +71,7 @@ Recomendo a Carol de olhos fechados para quem procura uma nutricionista humana, 
   {
     author: 'Geovana Izabela',
     month: '2026-08',
+    photo: asset('/depoimentos/geovana-izabela.png'),
     text: 'Carolyne é uma excelente profissional! Extremamente atenciosa, dedicada e sempre disposta a ouvir e orientar com muito cuidado. Seu atendimento é acolhedor, personalizado e transmite muita confiança. Recomendo de olhos fechados para quem procura uma nutricionista competente e comprometida com a saúde e o bem-estar dos pacientes.',
   },
   {
