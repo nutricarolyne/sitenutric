@@ -42,7 +42,7 @@ Imagens de teste ficam fora do projeto, em `C:\Users\migue\Documents\Carol-captu
 
 ## GitHub
 
-Repositório: `nutricarolynepereira/sitenutric`. A `main` é a principal e publica o site no GitHub Pages; `miguel` e `carol` são as branches de trabalho, que entram na `main` por Pull Request. Os workflows ficam em `.github/workflows`.
+Repositório: `nutricarolyne/sitenutric`, na organização `nutricarolyne` (Carolyne e Miguel são donos). Materiais brutos e privados (fotos originais, documentos, textos da cliente) ficam no repositório privado `nutricarolyne/sitenutric-arquivos`, nunca aqui. A `main` é a principal e publica o site no GitHub Pages; `miguel` e `carol` são as branches de trabalho, que entram na `main` por Pull Request. Os workflows ficam em `.github/workflows`.
 
 ## Comandos (na pasta do projeto)
 

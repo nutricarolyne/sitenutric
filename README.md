@@ -2,7 +2,7 @@
 
 Site, painel da nutricionista, área da paciente e administração da nutricionista Carolyne Pereira.
 
-**Site publicado:** https://nutricarolynepereira.github.io/sitenutric/
+**Site publicado:** https://nutricarolyne.github.io/sitenutric/
 
 > **Modo de teste.** Ainda não existe servidor: os dados ficam salvos só no navegador de quem usa. Use apenas dados fictícios. As contas de teste estão em [`notas/acessos-de-teste.md`](notas/acessos-de-teste.md) e são públicas, como este repositório.
 
