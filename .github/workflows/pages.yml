@@ -1,5 +1,6 @@
 # Publica o site no GitHub Pages a cada push na main.
-# Endereço: https://<dono>.github.io/<repositório>/ (hoje nutricarolyne.github.io/sitenutric/).
+# Endereço: https://nutricarolynepereira.com.br/ (domínio próprio, em Settings → Pages → Custom domain).
+# O endereço antigo nutricarolyne.github.io/sitenutric/ redireciona para o domínio.
 # O banco é o Supabase. O endereço e a chave publishable (pública) vêm das variáveis do repositório
 # (Settings → Secrets and variables → Actions → Variables). Sem elas, o site volta ao modo de teste.
 name: Publicar no GitHub Pages
@@ -32,8 +33,8 @@ jobs:
       - name: Build para o Pages
         run: npm run build
         env:
-          # O site fica dentro de /<repositório>/, e não na raiz do domínio.
-          BASE_PATH: /${{ github.event.repository.name }}/
+          # Com o domínio próprio o site fica na raiz. Sem domínio, voltaria a ser /${{ github.event.repository.name }}/.
+          BASE_PATH: /
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Abrir qualquer endereço do site (/login, /painel...)
