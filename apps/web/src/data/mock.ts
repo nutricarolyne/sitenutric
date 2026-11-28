@@ -1,5 +1,5 @@
 import { newId } from '@nutri/nucleo/ids'
-import type { Appointment, AppointmentStatus, MealLog, MealPlan, Measurement, Patient, SectionTemplate } from '@nutri/nucleo/types'
+import type { Appointment, AppointmentStatus, MealLog, MealPlan, Measurement, Patient, PatientLog, SectionTemplate } from '@nutri/nucleo/types'
 import { addDays, format, isBefore, parseISO, startOfDay, subMonths } from 'date-fns'
 import { DEFAULT_NUTRITIONIST_ID } from './accounts'
 import { baseSections, cloneSection, planIntro } from './planBase'
@@ -242,5 +242,16 @@ export function seedMealLogs(): MealLog[] {
     { id: 'diario-3', ownerId, patientId: 'p3', createdAt: new Date(at(1, '16:30')).toISOString(), meal: 'Lanche da tarde', note: 'Iogurte natural com morango. Senti mais saciedade do que com o biscoito.' },
     { id: 'diario-4', ownerId, patientId: 'p1', createdAt: new Date(at(2, '20:05')).toISOString(), meal: 'Jantar', note: 'Sopa de legumes. Cheguei tarde e com muita fome.' },
     { id: 'diario-5', ownerId, patientId: 'p4', createdAt: new Date(at(3, '13:10')).toISOString(), meal: 'Almoço', note: 'Comi fora, no restaurante da empresa. Montei o prato pensando no que conversamos.' },
+  ]
+}
+
+/** Registros de exemplo da Ana no app: água de hoje e um check-in do intestino. */
+export function seedPatientLogs(): PatientLog[] {
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const at = (hour: string) => new Date(`${today}T${hour}:00`).toISOString()
+  return [
+    { id: 'reg-1', patientId: 'p1', kind: 'agua', date: today, data: { ml: 500 }, createdAt: at('08:10') },
+    { id: 'reg-2', patientId: 'p1', kind: 'agua', date: today, data: { ml: 300 }, createdAt: at('10:30') },
+    { id: 'reg-3', patientId: 'p1', kind: 'intestino', date: today, data: { bristol: 4, symptoms: [] }, createdAt: at('09:00') },
   ]
 }

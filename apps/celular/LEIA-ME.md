@@ -1,6 +1,32 @@
 # App de celular
 
-Esta pasta guarda o app de celular quando ele for publicado nas lojas. Por enquanto o código ainda não está aqui. O app usa as mesmas telas do site.
+O app Android usa o **Capacitor**: ele empacota as mesmas telas do site (`apps/web`) num app de verdade. O que muda no site muda no app no próximo APK.
+
+| Arquivo | O que é |
+|---|---|
+| `capacitor.config.ts` | Nome do app (**Nutri Carol**), identificador (`br.com.nutricarol.app`) e a pasta das telas (`../web/dist`). |
+| `android/` | Projeto Android gerado pelo Capacitor, com os ícones e a tela de abertura com o logo da Carolyne. |
+| `ferramentas/gerar-apk.cmd` | Gera o APK de teste e instala no celular virtual. |
+
+## Gerar o app e abrir no emulador
+
+1. Uma vez só: `ferramentas/instalar-android.cmd` (Java, Android SDK e o celular virtual "Carol").
+2. Dê dois cliques em `ferramentas/gerar-apk.cmd`. Ele:
+   - instala as bibliotecas (`npm install`) e faz o build do site;
+   - copia as telas para o app (`cap sync`) e gera o APK com o Gradle (a primeira vez baixa uns 500 MB e leva alguns minutos);
+   - liga o emulador, se não estiver ligado, instala e abre o app.
+3. O APK fica em `apps/celular/Nutri-Carol-teste.apk`. Dá para mandar para um celular Android e instalar (o Android pede para permitir apps desta origem).
+
+O app usa o banco de verdade se `apps/web/.env.local` tiver `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. Sem eles, abre no modo de teste.
+
+Dentro do app: abre direto no login, não usa o service worker, e os links de e-mail e convite apontam para o site publicado.
+
+## O que ainda falta para as lojas
+
+- **Identificador:** `br.com.nutricarol.app` foi escolhido para os testes. Depois de publicar na Google Play ele não muda mais: confirmar antes.
+- **Google Play:** conta de desenvolvedor (US$ 25, uma vez), chave de assinatura do app (fica fora do GitHub) e a ficha da loja.
+- **iPhone:** precisa de um Mac com Xcode e da conta Apple Developer (US$ 99 por ano). Até lá, no iPhone a paciente usa o site instalado pela tela de início.
+- **Testar no app:** imprimir/PDF da dieta (o Android não tem impressão dentro do app) e os links de WhatsApp.
 
 ## Como funciona hoje (base pronta)
 
@@ -27,6 +53,7 @@ Os scripts ficam em `ferramentas/`. Dê dois cliques no `.cmd`:
 |---|---|
 | `instalar-android.cmd` | Baixa o Java 21 (Eclipse Temurin), as ferramentas do Android do Google, o SDK 36 e a imagem do Android 15, e cria o celular virtual "Carol" com 2 GB de RAM e 2 núcleos. Pede para aceitar as licenças do Google. Download de cerca de 2,5 GB; ocupa cerca de 8 GB. Se parar no meio, é só rodar de novo. |
 | `abrir-emulador.cmd` | Abre o celular virtual com as opções mais leves (sem áudio e sem animação de início). Fechar a janela desliga. |
+| `gerar-apk.cmd` | Gera o APK com as telas atuais e instala no celular virtual (veja acima). |
 | `remover-android.cmd` | Fecha o emulador e apaga tudo o que a instalação colocou. Pede para digitar REMOVER. |
 
 Tudo fica em `%USERPROFILE%\AndroidDev`, inclusive o celular virtual e o cache do Gradle. Fora dessa pasta, a instalação só cria as variáveis de usuário `JAVA_HOME`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `ANDROID_AVD_HOME`, `ANDROID_USER_HOME` e `GRADLE_USER_HOME` e põe 4 pastas no PATH. A remoção desfaz isso e devolve o valor que existia antes.
@@ -34,14 +61,6 @@ Tudo fica em `%USERPROFILE%\AndroidDev`, inclusive o celular virtual e o cache d
 O emulador precisa da aceleração do processador (Plataforma do Hipervisor do Windows). A instalação confere e, se estiver desligada, mostra o comando para ligar. Ligar pede administrador e reiniciar o PC.
 
 Para pesar ainda menos: dá para testar no próprio celular Android, ligado no USB com a "Depuração USB" ativada. Aí o emulador nem precisa abrir.
-
-## Próximo passo: lojas
-
-Quando o servidor existir, esta pasta recebe o projeto do Capacitor, que empacota o mesmo código do site como app de Android e iPhone. Assim dá para ter notificações e câmera. Precisa de:
-
-1. Decidir o identificador do app (ex.: `br.com.nomedoapp`) e o nome na loja.
-2. Conta de desenvolvedor no Google Play e na Apple.
-3. Android Studio (Android) e um Mac com Xcode (iPhone).
 
 ## Referência de telas
 

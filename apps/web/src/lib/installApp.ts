@@ -1,5 +1,6 @@
 // Instalação do site como app (PWA): qual celular é, se já está instalado e o pedido de instalação do Android.
 import { useEffect, useState } from 'react'
+import { noApp } from './nativo'
 
 export type Platform = 'android' | 'iphone'
 
@@ -45,9 +46,9 @@ export function detectPlatform(): Platform {
   return isIos() ? 'iphone' : 'android'
 }
 
-/** Aberto pelo ícone do app, e não pelo navegador. */
+/** Aberto pelo ícone do app (PWA ou app Android), e não pelo navegador. */
 export function isInstalled() {
-  return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+  return noApp || window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 
 /** Devolve a função que abre a janela de instalação do Android, ou null quando o navegador não ofereceu. */

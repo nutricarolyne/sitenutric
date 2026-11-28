@@ -1,7 +1,7 @@
 import { formatCpf } from '@nutri/nucleo/cpf'
 import { newId } from '@nutri/nucleo/ids'
 import { patientFromQpc } from '@nutri/nucleo/qpc'
-import type { Account, AccountStatus, Appointment, AppointmentStatus, MealLog, MealPlan, Patient, PlanSection, SiteSettings } from '@nutri/nucleo/types'
+import type { Account, AccountStatus, Appointment, AppointmentStatus, MealLog, MealPlan, Patient, PatientLog, PatientLogData, PatientLogKind, PlanSection, SiteSettings } from '@nutri/nucleo/types'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { toast } from 'sonner'
 import { generatePassword } from './accounts'
@@ -51,6 +51,10 @@ interface AppData extends State {
   /** Registro do diário da paciente; fica com a nutricionista dela. */
   addMealLog: (input: NewMealLog) => void
   deleteMealLog: (id: string) => void
+  /** Registro da própria paciente (água, refeição feita, compras, ciclo, gestação, intestino). */
+  addPatientLog: <K extends PatientLogKind>(patientId: string, kind: K, date: string, data: PatientLogData[K]) => void
+  updatePatientLog: <K extends PatientLogKind>(id: string, data: PatientLogData[K]) => void
+  deletePatientLog: (id: string) => void
   resetDemo: () => void
 }
 
@@ -73,7 +77,7 @@ type Store = {
   reload: () => Promise<void>
 }
 
-const emptyState = (): State => ({ patients: [], appointments: [], plans: [], sectionTemplates: [], foods: [], accounts: [], mealLogs: [], settings: defaultSettings })
+const emptyState = (): State => ({ patients: [], appointments: [], plans: [], sectionTemplates: [], foods: [], accounts: [], mealLogs: [], patientLogs: [], settings: defaultSettings })
 
 const StoreContext = createContext<Store | null>(null)
 const AppDataContext = createContext<AppData | null>(null)
@@ -268,6 +272,16 @@ function buildAppData(state: State, setState: Store['setState'], reload: Store['
       setState((current) => ({ ...current, mealLogs: current.mealLogs.filter((log) => log.id !== id) }))
       toast.success('Registro excluído')
     },
+    addPatientLog(patientId, kind, date, data) {
+      const log: PatientLog = { id: newId('reg'), patientId, kind, date, data, createdAt: new Date().toISOString() }
+      setState((current) => ({ ...current, patientLogs: [...current.patientLogs, log] }))
+    },
+    updatePatientLog(id, data) {
+      setState((current) => ({ ...current, patientLogs: current.patientLogs.map((log) => (log.id === id ? { ...log, data } : log)) }))
+    },
+    deletePatientLog(id) {
+      setState((current) => ({ ...current, patientLogs: current.patientLogs.filter((log) => log.id !== id) }))
+    },
     resetDemo() {
       if (conectado) return void toast.error('Com o banco de verdade, os dados de exemplo não podem ser restaurados.')
       setState(seedState())
@@ -427,6 +441,8 @@ export function NutritionistData({ ownerId, children }: { ownerId: string; child
       sectionTemplates: mine(state.sectionTemplates),
       foods: mine(state.foods),
       mealLogs: mine(state.mealLogs),
+      // Registros não têm dona: valem os das pacientes que estão no painel.
+      patientLogs: state.patientLogs.filter((log) => state.patients.some((p) => p.id === log.patientId && p.ownerId === ownerId)),
     }
     return buildAppData(scoped, setState, reload, ownerId)
   }, [state, setState, reload, ownerId])

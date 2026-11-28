@@ -24,14 +24,15 @@ Banco de dados, login e arquivos privados do site. Projeto `nutricarolynepereira
 - **Uma dieta em uso por paciente.**
 - **Bloquear** uma conta corta o acesso na hora e não apaga ficha nem histórico.
 - **Arquivos privados:** fotos do diário (bucket `diario`, até 5 MB) e exames (bucket `exames`, até 15 MB). Caminho = `<id da ficha>/<arquivo>`. Cada paciente só envia e abre na própria pasta.
+- **Registros da paciente no app** (`registros`): água, refeições feitas, lista de compras, ciclo, gestação e intestino. Ela grava e apaga só os dela; a nutricionista lê todos.
 - **Registro de alterações** (`registro`): quem mudou o quê e quando, sem o conteúdo.
 - As funções usadas pelas regras ficam no schema `interno`, fora da API.
 
 ## Testes
 
-Abra `testes/testes-de-acesso.sql`, cole no **SQL Editor** do Supabase e clique em **Run**. O resultado aparece como mensagem de erro "RESULTADO: 22 de 22 testes passaram": é assim que tudo é desfeito no fim, sem deixar conta, ficha ou arquivo de teste. Se aparecer "FALHOU", a mensagem diz qual regra quebrou.
+Abra `testes/testes-de-acesso.sql`, cole no **SQL Editor** do Supabase e clique em **Run**. O resultado aparece como mensagem de erro "RESULTADO: 28 de 28 testes passaram": é assim que tudo é desfeito no fim, sem deixar conta, ficha ou arquivo de teste. Se aparecer "FALHOU", a mensagem diz qual regra quebrou.
 
-Rodado em 28/11/2026 no projeto real: **22 de 22**. O banco ficou vazio depois.
+Rodado em 28/11/2026 no projeto real: **28 de 28** (inclui os registros da paciente no app, o pré-cadastro sem login e excluir conta). Nada fica gravado.
 
 ## Contas iniciais (criadas em 28/11/2026)
 
