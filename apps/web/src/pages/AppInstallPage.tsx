@@ -1,4 +1,5 @@
 // Página "Baixe o app": como instalar o app da paciente no Android e no iPhone.
+import { procurarVersaoNova, type VersaoNova } from '../lib/atualizacao'
 import { ArrowLeft, Camera, CalendarDays, Check, Copy, Download, EllipsisVertical, Salad, Share, SquarePlus, TrendingUp, Wifi, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, useParams } from 'react-router'
@@ -193,13 +194,14 @@ export function AppInstallPage() {
                   {!mobile && <OpenOnPhone platform={platform} />}
                   {platform === 'android' && <InstallButton />}
                   <Steps platform={platform} />
+                  {platform === 'android' && <ApkDownload />}
                 </>
               )}
             </div>
 
             <p className="mt-4 flex items-start gap-2 text-xs text-muted">
               <Wifi className="mt-px size-3.5 shrink-0" aria-hidden />
-              Por enquanto o app não está na Google Play nem na App Store: a instalação é feita por esta página. Para entrar, use o acesso que a {clinic.professionalName} te enviou ou crie sua conta.
+              O app ainda não está na Google Play nem na App Store (os selos das lojas aparecem aqui quando estiver publicado). A instalação é feita por esta página. Para entrar, use o acesso que a {clinic.professionalName} te enviou ou crie sua conta.
             </p>
           </div>
 
@@ -227,6 +229,26 @@ export function AppInstallPage() {
           </div>
         </section>
       </div>
+    </div>
+  )
+}
+
+/** Versão de teste do app Android (APK), quando o GitHub já publicou uma. Mostra só o que existe de verdade. */
+function ApkDownload() {
+  const [versao, setVersao] = useState<VersaoNova | null>()
+  useEffect(() => {
+    void procurarVersaoNova().then(setVersao, () => setVersao(null))
+  }, [])
+  if (!versao) return null
+  return (
+    <div className="rounded-2xl bg-surface p-4 shadow-card ring-1 ring-line ring-inset">
+      <p className="font-bold">Ou baixe o app Android (versão de teste)</p>
+      <p className="mt-1 text-sm text-muted">
+        {versao.nome} · publicada em {new Date(versao.publicadaEm).toLocaleDateString('pt-BR')}. Depois de baixar, toque no arquivo; o Android pede para permitir a instalação.
+      </p>
+      <a href={versao.apk} className={`${buttonClass('secondary', 'sm')} mt-3`}>
+        Baixar o APK
+      </a>
     </div>
   )
 }
