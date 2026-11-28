@@ -1,3 +1,4 @@
+import { MessagesPage } from './pages/MessagesPage'
 import { Navigate, Route, Routes } from 'react-router'
 import { noApp } from './lib/nativo'
 import { AdminLayout } from './components/admin/AdminLayout'
@@ -82,6 +83,7 @@ export function App() {
           <Route path="pacientes/novo" element={<PresentialRegistrationPage />} />
           <Route path="pacientes/:id" element={<PatientDetailPage />} />
           <Route path="pacientes/:id/cadastro" element={<PresentialRegistrationPage />} />
+          <Route path="mensagens" element={<MessagesPage />} />
           <Route path="calendario" element={<CalendarPage />} />
           <Route path="calendario/horarios" element={<AgendaSettingsPage />} />
           <Route path="materiais" element={<MaterialsPage />} />

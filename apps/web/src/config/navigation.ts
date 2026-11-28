@@ -1,4 +1,4 @@
-import { BookOpenText, CalendarDays, House, Images, LibraryBig, Salad, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { BookOpenText, CalendarDays, House, Images, LibraryBig, MessagesSquare, Salad, Users, Wallet, type LucideIcon } from 'lucide-react'
 
 export type NavSection = 'Atendimento' | 'Planos alimentares' | 'Gestão'
 
@@ -19,6 +19,7 @@ export const navItems: NavItem[] = [
   { to: '/painel', label: 'Início', icon: House, section: 'Atendimento' },
   { to: '/pacientes', label: 'Pacientes', icon: Users, section: 'Atendimento' },
   { to: '/diario', label: 'Diário das pacientes', shortLabel: 'Diário', icon: Images, section: 'Atendimento' },
+  { to: '/mensagens', label: 'Mensagens', shortLabel: 'Chat', icon: MessagesSquare, section: 'Atendimento' },
   { to: '/calendario', label: 'Calendário', shortLabel: 'Agenda', icon: CalendarDays, section: 'Atendimento' },
   { to: '/dietas', label: 'Dietas', icon: Salad, section: 'Planos alimentares' },
   { to: '/planos', label: 'Modelos de dieta', shortLabel: 'Modelos', icon: LibraryBig, section: 'Planos alimentares' },

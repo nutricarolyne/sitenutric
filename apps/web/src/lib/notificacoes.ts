@@ -90,8 +90,8 @@ export async function salvarLembreteAgua(config: LembreteAgua): Promise<boolean>
         const [hour, minute] = h.hora.split(':').map(Number)
         return {
           id: BASE_AGUA + i,
-          title: 'Hora de beber água',
-          body: `Beba ${h.ml} ml agora. Toque em "Já bebi" para registrar.`,
+          title: '💧 Hora de beber água',
+          body: `Beba ${h.ml} ml agora 🥤 Toque em "Já bebi" para registrar.`,
           // Repete todo dia nesse horário.
           schedule: { on: { hour, minute }, allowWhileIdle: true },
           actionTypeId: 'agua',
@@ -127,8 +127,8 @@ export async function agendarAvisosDeConsulta(consultas: { id: string; start: st
       const hora = new Date(c.start).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
       const onde = c.mode === 'online' ? 'online' : 'presencial'
       return [
-        { at: inicio - 24 * 3600_000, title: 'Sua consulta é amanhã', body: `Consulta ${onde} às ${hora}. Até lá!` },
-        { at: inicio - 3600_000, title: 'Sua consulta é daqui a 1 hora', body: `Consulta ${onde} às ${hora}.` },
+        { at: inicio - 24 * 3600_000, title: '📅 Sua consulta é amanhã', body: `Consulta ${onde} às ${hora}. Até lá! 🌿` },
+        { at: inicio - 3600_000, title: '⏰ Sua consulta é daqui a 1 hora', body: `Consulta ${onde} às ${hora}.` },
       ]
     })
     .filter((a) => a.at > agora)
@@ -163,7 +163,27 @@ export function aoTocarNaNotificacao(abrir: (tela: string) => void, registrarAgu
 export async function notificacaoDeTeste() {
   if (!(await pedirPermissao())) return false
   await LocalNotifications.schedule({
-    notifications: [{ id: 9_999, title: 'Notificações ligadas', body: 'É assim que os lembretes vão aparecer.', schedule: { at: new Date(Date.now() + 2000) }, smallIcon: 'ic_stat_nutricarol', iconColor: '#7a2f3b' }],
+    notifications: [{ id: 9_999, title: '🔔 Notificações ligadas', body: 'É assim que os lembretes vão aparecer ✨', schedule: { at: new Date(Date.now() + 2000) }, smallIcon: 'ic_stat_nutricarol', iconColor: '#7a2f3b' }],
   })
   return true
+}
+
+/** Mensagem nova da nutricionista com o app em segundo plano: aviso no celular. */
+export async function avisarMensagem(de: string, texto: string) {
+  if (!noApp) return
+  const { display } = await LocalNotifications.checkPermissions()
+  if (display !== 'granted') return
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: 30_000 + Math.floor(Math.random() * 9_000),
+        title: `💬 ${de}`,
+        body: texto.length > 140 ? `${texto.slice(0, 137)}…` : texto,
+        schedule: { at: new Date(Date.now() + 500) },
+        extra: { abrir: 'contato' },
+        smallIcon: 'ic_stat_nutricarol',
+        iconColor: '#7a2f3b',
+      },
+    ],
+  })
 }

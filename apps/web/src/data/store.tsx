@@ -1,7 +1,7 @@
 import { formatCpf } from '@nutri/nucleo/cpf'
 import { newId } from '@nutri/nucleo/ids'
 import { patientFromQpc } from '@nutri/nucleo/qpc'
-import type { Account, AccountStatus, AgendaSettings, Appointment, AppointmentStatus, FinanceEntry, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, PatientLogData, PatientLogKind, PlanSection, SiteSettings } from '@nutri/nucleo/types'
+import type { Account, AccountStatus, AgendaSettings, Appointment, AppointmentStatus, FinanceEntry, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, PatientLogData, PatientLogKind, PlanSection, SiteSettings, ChatMessage } from '@nutri/nucleo/types'
 import { findConflict } from '@nutri/nucleo/selectors'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { toast } from 'sonner'
@@ -56,6 +56,9 @@ interface AppData extends State {
   addPatientLog: <K extends PatientLogKind>(patientId: string, kind: K, date: string, data: PatientLogData[K]) => void
   updatePatientLog: <K extends PatientLogKind>(id: string, data: PatientLogData[K]) => void
   deletePatientLog: (id: string) => void
+  /** Chat: envia uma mensagem e marca como lidas as da outra pessoa. */
+  sendMessage: (patientId: string, author: ChatMessage['author'], text: string) => void
+  markMessagesRead: (patientId: string, reader: ChatMessage['author']) => void
   /** Retorno da nutricionista num registro do diário. */
   setMealFeedback: (id: string, feedback: string) => void
   /** Envia exame ou documento com o arquivo. Devolve false se não deu. */
@@ -98,7 +101,7 @@ type Store = {
   reload: () => Promise<void>
 }
 
-const emptyState = (): State => ({ patients: [], appointments: [], plans: [], sectionTemplates: [], foods: [], accounts: [], mealLogs: [], patientLogs: [], documents: [], materials: [], entries: [], settings: defaultSettings })
+const emptyState = (): State => ({ patients: [], appointments: [], plans: [], sectionTemplates: [], foods: [], accounts: [], mealLogs: [], patientLogs: [], documents: [], materials: [], entries: [], messages: [], settings: defaultSettings })
 
 const StoreContext = createContext<Store | null>(null)
 const AppDataContext = createContext<AppData | null>(null)
@@ -315,6 +318,16 @@ function buildAppData(state: State, setState: Store['setState'], reload: Store['
     updatePatientLog(id, data) {
       setState((current) => ({ ...current, patientLogs: current.patientLogs.map((log) => (log.id === id ? { ...log, data } : log)) }))
     },
+    sendMessage(patientId, author, text) {
+      const message: ChatMessage = { id: newId('msg'), patientId, author, text: text.trim().slice(0, 2000), createdAt: new Date().toISOString() }
+      if (!message.text) return
+      setState((current) => ({ ...current, messages: [...current.messages, message] }))
+    },
+    markMessagesRead(patientId, reader) {
+      const now = new Date().toISOString()
+      const pending = (m: ChatMessage) => m.patientId === patientId && m.author !== reader && !m.readAt
+      setState((current) => (current.messages.some(pending) ? { ...current, messages: current.messages.map((m) => (pending(m) ? { ...m, readAt: now } : m)) } : current))
+    },
     deletePatientLog(id) {
       setState((current) => ({ ...current, patientLogs: current.patientLogs.filter((log) => log.id !== id) }))
     },
@@ -488,6 +501,12 @@ function LocalProvider({ children }: { children: ReactNode }) {
 /** Recarrega do banco ao voltar para a página depois deste tempo. */
 const REFRESH_MS = 60_000
 
+/** Quem quiser ser avisado de mensagem nova que chegou do servidor (ex.: notificação no celular). */
+let aoReceberMensagem: ((m: ChatMessage) => void) | undefined
+export function quandoChegarMensagem(fn: ((m: ChatMessage) => void) | undefined) {
+  aoReceberMensagem = fn
+}
+
 /** Banco de verdade (Supabase): lê ao entrar e grava cada mudança. */
 function CloudProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(emptyState)
@@ -558,6 +577,19 @@ function CloudProvider({ children }: { children: ReactNode }) {
       })
   }, [state, sessionUserId, reload])
 
+  // Mensagens do chat chegam na hora. Entram também no "já salvo", para não serem enviadas de novo.
+  useEffect(() => {
+    if (!sessionUserId) return
+    const juntar = (m: ChatMessage) => (s: State): State =>
+      s.messages.some((x) => x.id === m.id) ? { ...s, messages: s.messages.map((x) => (x.id === m.id ? m : x)) } : { ...s, messages: [...s.messages, m] }
+    const receber = (m: ChatMessage) => {
+      synced.current = juntar(m)(synced.current)
+      setState((current) => juntar(m)(current))
+      aoReceberMensagem?.(m)
+    }
+    return servidor.ouvirMensagens(receber, receber)
+  }, [sessionUserId])
+
   // Ao voltar para a aba, busca o que mudou em outro aparelho.
   useEffect(() => {
     const onFocus = () => {
@@ -609,6 +641,7 @@ export function NutritionistData({ ownerId, children }: { ownerId: string; child
       mealLogs: mine(state.mealLogs),
       // Registros não têm dona: valem os das pacientes que estão no painel.
       patientLogs: state.patientLogs.filter((log) => state.patients.some((p) => p.id === log.patientId && p.ownerId === ownerId)),
+      messages: state.messages.filter((m) => state.patients.some((p) => p.id === m.patientId && p.ownerId === ownerId)),
     }
     return buildAppData(scoped, setState, reload, ownerId)
   }, [state, setState, reload, ownerId])

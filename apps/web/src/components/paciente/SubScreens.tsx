@@ -1,3 +1,4 @@
+import { Chat } from '../chat/Chat'
 import { notificacaoDeTeste } from '../../lib/notificacoes'
 import { bristolInfo } from '@nutri/nucleo/rules'
 import { formatDate, formatShortDate, formatTime } from '@nutri/nucleo/dates'
@@ -7,7 +8,7 @@ import { appointmentsFor } from '@nutri/nucleo/selectors'
 import type { AppointmentStatus, ShoppingItem } from '@nutri/nucleo/types'
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { parseISO } from 'date-fns'
-import { AtSign, BellRing, BookOpen, CalendarDays, Check, ChefHat, KeyRound, Leaf, Link2, ListPlus, LogOut, Mail, MapPin, MessageCircle, Plus, RotateCcw, Smartphone, Trash2, TrendingUp, Video } from 'lucide-react'
+import { BellRing, BookOpen, CalendarDays, Check, ChefHat, KeyRound, Leaf, Link2, ListPlus, LogOut, MapPin, MessageCircle, Plus, RotateCcw, Smartphone, Trash2, TrendingUp, Video } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { DocumentList } from '../documentos/DocumentList'
 import { entryStatus, methodLabels, money } from '../financeiro/Finance'
@@ -603,29 +604,33 @@ export function IntestinoScreen({ patient, back }: Props) {
 export function ContatoScreen({ patient, profile, back }: Props) {
   const whatsapp = whatsappLink(profile.phone ?? contact.phone, `Olá, ${profile.shortName}! Aqui é a ${cleanName(patient.name).split(' ')[0]}.`)
   return (
-    <div className="grid gap-4">
-      <SubHeader title="Contato" eyebrow="Acompanhamento" onBack={back} />
-      <Panel className="text-center">
-        <p className="font-display text-2xl text-brand-900">Fale com a {profile.shortName}</p>
-        <p className="mt-1 text-sm text-muted">Dúvidas sobre o plano, substituições ou a próxima consulta.</p>
-        <a href={whatsapp} target="_blank" rel="noreferrer" className={`${buttonClass()} mt-4 w-full`}>
-          <MessageCircle className="size-4" aria-hidden />
-          Abrir o WhatsApp
-        </a>
-        <div className="mt-3 grid gap-2 text-sm">
-          <a href={`mailto:${contact.email}`} className="inline-flex items-center justify-center gap-1.5 font-semibold text-brand-700">
-            <Mail className="size-4" aria-hidden />
-            {contact.email}
-          </a>
-          <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 font-semibold text-brand-700">
-            <AtSign className="size-4" aria-hidden />
-            {contact.instagram}
-          </a>
-        </div>
-      </Panel>
-      <Panel className="bg-warn-soft text-warn">
-        <p className="text-sm">Este espaço não é um canal de emergência. Em caso de urgência, procure um serviço de saúde ou ligue 192 (SAMU).</p>
-      </Panel>
+    <div className="grid gap-3">
+      <SubHeader title={`Conversa com a ${profile.shortName}`} eyebrow="Contato" onBack={back}>
+        Tire dúvidas sobre o plano, substituições ou a próxima consulta.
+      </SubHeader>
+      <Chat
+        patientId={patient.id}
+        as="paciente"
+        otherName={`a ${profile.shortName}`}
+        heightClass="h-[calc(100dvh-24rem)] min-h-64"
+        empty={
+          <>
+            <p className="font-semibold text-ink">Fale com a {profile.shortName} por aqui</p>
+            <p className="mt-1">Ela responde no horário de atendimento. Você recebe um aviso quando a resposta chegar.</p>
+          </>
+        }
+      />
+      <a href={whatsapp} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-3xl bg-surface p-3.5 shadow-card ring-1 ring-line ring-inset">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#25D366]/15 text-[#128C4A]">
+          <MessageCircle className="size-5" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">Prefere o WhatsApp?</span>
+          <span className="block text-xs text-muted">Abrir conversa com a {profile.shortName}</span>
+        </span>
+        <span className="text-sm font-semibold text-brand-700">Abrir</span>
+      </a>
+      <p className="px-2 text-center text-xs text-muted">Este espaço não é um canal de emergência. Em caso de urgência, procure um serviço de saúde ou ligue 192 (SAMU).</p>
     </div>
   )
 }

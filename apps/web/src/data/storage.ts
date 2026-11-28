@@ -1,5 +1,5 @@
 import { defaultAgenda } from '@nutri/nucleo/paciente'
-import type { Account, AgendaSettings, Appointment, FinanceEntry, FoodItem, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, SectionTemplate, SiteSettings } from '@nutri/nucleo/types'
+import type { Account, AgendaSettings, Appointment, FinanceEntry, FoodItem, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, SectionTemplate, SiteSettings, ChatMessage } from '@nutri/nucleo/types'
 import { DEFAULT_NUTRITIONIST_ID, seedAccounts } from './accounts'
 import { seedFoods } from './foods'
 import { seedAppointments, seedMealLogs, seedPatientLogs, seedPatients, seedPlans, seedSectionTemplates } from './mock'
@@ -29,6 +29,8 @@ export interface State {
   materials: Material[]
   /** Financeiro: lançamentos manuais. */
   entries: FinanceEntry[]
+  /** Chat entre a paciente e a nutricionista. */
+  messages: ChatMessage[]
   settings: SiteSettings & { agenda: AgendaSettings }
 }
 
@@ -126,6 +128,7 @@ export function normalizeState(raw: unknown): { state: State; dropped: number } 
   const documents = listOf<PatientDocument>(data.documents, () => [], (d) => isText(d.id) && isText(d.patientId) && isText(d.name) && isText(d.path))
   const materials = listOf<Material>(data.materials, () => [], (m) => isText(m.id) && isText(m.title))
   const entries = listOf<FinanceEntry>(data.entries, () => [], (e) => isText(e.id) && isText(e.description) && typeof e.amountCents === 'number' && isText(e.dueDate))
+  const messages = listOf<ChatMessage>(data.messages, () => [], (m) => isText(m.id) && isText(m.patientId) && isText(m.text) && isText(m.createdAt) && (m.author === 'paciente' || m.author === 'nutricionista'))
   const accounts = listOf<Account>(data.accounts, seedAccounts, (a) => isText(a.id) && isText(a.email) && isText(a.password) && roles.includes(a.role as string))
 
   const saved = isItem(data.settings) ? data.settings : {}
@@ -135,7 +138,7 @@ export function normalizeState(raw: unknown): { state: State; dropped: number } 
     agenda: isItem(saved.agenda) ? { ...defaultAgenda, ...(saved.agenda as Partial<AgendaSettings>) } : defaultAgenda,
   }
 
-  const parts = [patients, appointments, plans, sectionTemplates, foods, accounts, mealLogs, patientLogs, documents, materials, entries]
+  const parts = [patients, appointments, plans, sectionTemplates, foods, accounts, mealLogs, patientLogs, documents, materials, entries, messages]
   return {
     state: {
       patients: patients.items,
@@ -149,6 +152,7 @@ export function normalizeState(raw: unknown): { state: State; dropped: number } 
       documents: documents.items,
       materials: materials.items,
       entries: entries.items,
+      messages: messages.items,
       settings,
     },
     dropped: parts.reduce((total, part) => total + part.dropped, 0),
