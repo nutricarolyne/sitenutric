@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultAgenda, freeSlots, gestationalAge, waterGoalFromText, waterOn } from './paciente'
+import { defaultAgenda, freeSlots, gestationalAge, myWaterGoal, waterGoalFromText, waterOn } from './paciente'
 import type { PatientLog } from './types'
 
 describe('meta de água escrita no plano', () => {
@@ -34,6 +34,12 @@ describe('água do dia', () => {
     expect(waterOn(logs, 'a', '2026-11-28')).toBe(700)
     expect(waterOn([...logs, log('r', 'a', '2026-11-28', -200)], 'a', '2026-11-28')).toBe(500)
     expect(waterOn([...logs, log('r', 'a', '2026-11-28', -5000)], 'a', '2026-11-28')).toBe(0)
+  })
+  it('usa a meta mais recente que a paciente definiu, e 0 volta à recomendada', () => {
+    const meta = (id: string, valor: number, quando: string): PatientLog => ({ id, patientId: 'a', kind: 'agua', date: '2026-11-28', data: { ml: 0, meta: valor }, createdAt: quando })
+    expect(myWaterGoal([], 'a')).toBeUndefined()
+    expect(myWaterGoal([meta('1', 2500, '2026-11-28T10:00:00Z'), meta('2', 3000, '2026-11-28T11:00:00Z')], 'a')).toBe(3000)
+    expect(myWaterGoal([meta('1', 2500, '2026-11-28T10:00:00Z'), meta('2', 0, '2026-11-28T11:00:00Z')], 'a')).toBeUndefined()
   })
 })
 
