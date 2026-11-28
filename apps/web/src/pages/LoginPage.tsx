@@ -52,21 +52,23 @@ export function PasswordInput({ name, autoComplete, onChange }: { name: string; 
 export function LoginPage() {
   const { account, login } = useAuth()
   const location = useLocation()
-  const [forgot, setForgot] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   // Volta ao endereço pedido antes do login, se ele for permitido para esta conta.
   if (account) {
     const from = (location.state as { from?: string } | null)?.from
-    const allowed = from && (account.role === 'nutricionista' || from.startsWith('/minha-area') || from.startsWith('/impressao'))
+    const allowed = from && (account.role === 'nutricionista' || from.startsWith('/minha-area') || from.startsWith('/impressao') || from.startsWith('/convite') || from.startsWith('/nova-senha'))
     return <Navigate to={allowed ? from : homeFor(account)} replace />
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    const result = login(String(data.get('email') ?? ''), String(data.get('password') ?? ''))
-    if ('error' in result) setError(result.error)
+    setBusy(true)
+    const result = await login(String(data.get('email') ?? ''), String(data.get('password') ?? ''))
+    setBusy(false)
+    if (result) setError(result)
   }
 
   return (
@@ -95,10 +97,9 @@ export function LoginPage() {
           <Field label="Senha">
             <PasswordInput name="password" autoComplete="current-password" onChange={() => setError('')} />
           </Field>
-          <button type="button" onClick={() => setForgot(!forgot)} className="mt-2 cursor-pointer text-sm font-medium text-brand-700 hover:underline">
+          <Link to="/esqueci-senha" className="mt-2 inline-block text-sm font-medium text-brand-700 hover:underline">
             Esqueceu a senha?
-          </button>
-          {forgot && <p className="mt-1 text-sm text-muted">Peça uma nova senha à sua nutricionista ou à administração do site.</p>}
+          </Link>
         </div>
 
         {error && (
@@ -107,9 +108,9 @@ export function LoginPage() {
           </p>
         )}
 
-        <Button type="submit" className="w-full">
+        <Button type="submit" className="w-full" disabled={busy}>
           <ArrowRight className="size-4" aria-hidden />
-          Entrar
+          {busy ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>
 

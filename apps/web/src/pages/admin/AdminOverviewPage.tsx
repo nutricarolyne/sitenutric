@@ -9,7 +9,9 @@ import { SectionCard, StatTile } from '../../components/ui/Card'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { useAuth } from '../../data/auth'
+import { conectado, resumoAdmin } from '../../data/nuvem'
 import { useAppData } from '../../data/store'
+import { useEffect, useState } from 'react'
 
 const RECENT = 5
 
@@ -26,6 +28,11 @@ export function AdminOverviewPage() {
   const { account } = useAuth()
   const { accounts, patients } = useAppData()
   const { checks } = useSystemChecks()
+  // Com o servidor o admin não abre fichas clínicas: os números vêm prontos do banco.
+  const [resumo, setResumo] = useState<{ pacientes: number; pre_cadastros: number; com_acesso: number }>()
+  useEffect(() => {
+    if (conectado) void resumoAdmin().then(setResumo, () => undefined)
+  }, [accounts])
   const selfId = account?.id ?? ''
 
   const count = (filter: (item: Account) => boolean) => accounts.filter(filter).length
@@ -42,9 +49,9 @@ export function AdminOverviewPage() {
       <PageHeader title="Visão geral" subtitle="Contas, pacientes e o estado do site." />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile label="Pacientes cadastradas" value={patients.length} icon={Users} tone="sky" />
-        <StatTile label="Pré-cadastros" value={patients.filter((patient) => patient.status === 'pre-cadastro').length} icon={ClipboardList} tone="peach" />
-        <StatTile label="Pacientes com acesso" value={count((item) => item.role === 'paciente' && statusOf(item) === 'ativo')} icon={UserRound} tone="lime" />
+        <StatTile label="Pacientes cadastradas" value={resumo?.pacientes ?? patients.length} icon={Users} tone="sky" />
+        <StatTile label="Pré-cadastros" value={resumo?.pre_cadastros ?? patients.filter((patient) => patient.status === 'pre-cadastro').length} icon={ClipboardList} tone="peach" />
+        <StatTile label="Pacientes com acesso" value={resumo?.com_acesso ?? count((item) => item.role === 'paciente' && statusOf(item) === 'ativo')} icon={UserRound} tone="lime" />
         <StatTile label="Contas no total" value={accounts.length} icon={KeyRound} tone="lilac" />
       </div>
 

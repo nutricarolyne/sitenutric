@@ -48,7 +48,7 @@ export function AdminAppearancePage() {
   return (
     <>
       <PageHeader title="Aparência" subtitle="Cores e tema do site, da página principal ao painel." />
-      <p className="mb-4 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn">No modo de teste, a aparência vale só para este navegador. Com o servidor, passa a valer para todo mundo.</p>
+      <p className="mb-4 rounded-xl bg-warn-soft px-3 py-2 text-sm text-warn">A aparência ainda vale só para este navegador. Guardar no servidor para valer para todo mundo é o próximo passo.</p>
 
       <div className="grid gap-4">
         <SectionCard title="Paleta de cores">

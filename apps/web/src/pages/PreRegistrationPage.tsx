@@ -34,7 +34,7 @@ export function PreRegistrationPage() {
     window.scrollTo({ top: 0 })
   }
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     const current = qpcSteps[step]
     const unanswered = current.questions.filter((q) => q.required && !isAnswered(q, answers)).map((q) => q.id)
@@ -48,7 +48,7 @@ export function PreRegistrationPage() {
       return
     }
     if (!consent) return
-    submitPreRegistration(answers)
+    if (!(await submitPreRegistration(answers))) return
     setSent(true)
     window.scrollTo({ top: 0 })
   }

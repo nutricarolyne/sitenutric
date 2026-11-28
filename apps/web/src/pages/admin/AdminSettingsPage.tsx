@@ -1,4 +1,5 @@
 import { toDateInput } from '@nutri/nucleo/dates'
+import { conectado } from '../../data/nuvem'
 import type { SiteSettings } from '@nutri/nucleo/types'
 import { Download, RotateCcw } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
@@ -86,7 +87,7 @@ export function AdminSettingsPage() {
                 <p className="font-semibold">Restaurar dados de exemplo</p>
                 <p className="mt-0.5 text-sm text-muted">Apaga contas, pacientes e consultas criadas neste navegador.</p>
               </div>
-              <Button variant="secondary" onClick={async () => (await confirm({ title: 'Restaurar os dados de exemplo?', message: 'Apaga tudo o que foi criado neste navegador: contas, pacientes, dietas e consultas.', confirmLabel: 'Apagar e restaurar', danger: true })) && resetDemo()}>
+              <Button variant="secondary" disabled={conectado} title={conectado ? 'Com o banco de verdade os exemplos não são restaurados.' : undefined} onClick={async () => (await confirm({ title: 'Restaurar os dados de exemplo?', message: 'Apaga tudo o que foi criado neste navegador: contas, pacientes, dietas e consultas.', confirmLabel: 'Apagar e restaurar', danger: true })) && resetDemo()}>
                 <RotateCcw className="size-4" aria-hidden />
                 Restaurar exemplo
               </Button>

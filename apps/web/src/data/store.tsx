@@ -2,12 +2,14 @@ import { formatCpf } from '@nutri/nucleo/cpf'
 import { newId } from '@nutri/nucleo/ids'
 import { patientFromQpc } from '@nutri/nucleo/qpc'
 import type { Account, AccountStatus, Appointment, AppointmentStatus, MealLog, MealPlan, Patient, PlanSection, SiteSettings } from '@nutri/nucleo/types'
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { toast } from 'sonner'
-import { DEFAULT_NUTRITIONIST_ID, generatePassword } from './accounts'
+import { generatePassword } from './accounts'
 import { BASE_PLAN_ID } from './mock'
+import * as servidor from './nuvem'
+import { conectado, nutriId } from './nuvem'
 import { blankSections, cloneSection, planIntro } from './planBase'
-import { loadState, onOtherTabChange, parseState, saveState, seedState, STATE_KEY, type State } from './storage'
+import { defaultSettings, loadState, onOtherTabChange, parseState, saveState, seedState, STATE_KEY, type State } from './storage'
 
 // Os dados ficam apenas neste navegador até existir o servidor. Não usar com dados reais de pacientes.
 // As telas usam só useAppData(). Dentro do painel, NutritionistData entrega apenas os registros
@@ -36,7 +38,8 @@ interface AppData extends State {
   addPatient: (input: NewPatient) => Patient
   updatePatient: (id: string, update: Partial<Patient> | ((patient: Patient) => Patient)) => void
   setRecordField: (id: string, key: string, value: string) => void
-  submitPreRegistration: (answers: Record<string, string>) => void
+  /** Devolve false se não deu para enviar (sem conexão, por exemplo). */
+  submitPreRegistration: (answers: Record<string, string>) => Promise<boolean>
   addAppointment: (input: AppointmentInput) => void
   setAppointmentStatus: (id: string, status: AppointmentStatus) => void
   createPlan: (patientId: string | undefined, source: PlanSource, name?: string) => MealPlan
@@ -60,7 +63,17 @@ export interface NewAccount {
   password: string
 }
 
-type Store = { state: State; setState: Dispatch<SetStateAction<State>> }
+type Store = {
+  state: State
+  setState: Dispatch<SetStateAction<State>>
+  /** Conta logada no Supabase: undefined enquanto confere, null sem login. No modo de teste, sempre undefined. */
+  sessionUserId?: string | null
+  /** false enquanto os dados do banco ainda estão chegando. */
+  ready: boolean
+  reload: () => Promise<void>
+}
+
+const emptyState = (): State => ({ patients: [], appointments: [], plans: [], sectionTemplates: [], foods: [], accounts: [], mealLogs: [], settings: defaultSettings })
 
 const StoreContext = createContext<Store | null>(null)
 const AppDataContext = createContext<AppData | null>(null)
@@ -83,8 +96,15 @@ const accountStatusMessages: Record<AccountStatus, string> = {
  * Monta as ações sobre os dados. Com scopeOwnerId (painel da nutricionista), o que for criado é dela;
  * sem ele (páginas públicas e admin), fica com a Carolyne, a nutricionista do site.
  */
-function buildAppData(state: State, setState: Store['setState'], scopeOwnerId?: string): AppData {
-  const ownerId = scopeOwnerId ?? DEFAULT_NUTRITIONIST_ID
+function buildAppData(state: State, setState: Store['setState'], reload: Store['reload'], scopeOwnerId?: string): AppData {
+  const ownerId = scopeOwnerId ?? nutriId()
+
+  /** Ação que vai direto ao servidor e depois recarrega os dados. */
+  const noServidor = (action: () => Promise<unknown>, success: string) =>
+    void action()
+      .then(() => toast.success(success))
+      .catch((error) => toast.error(servidor.mensagemDeErro(error)))
+      .finally(() => void reload())
 
   const updatePatient: AppData['updatePatient'] = (id, update) =>
     setState((current) => ({
@@ -106,9 +126,19 @@ function buildAppData(state: State, setState: Store['setState'], scopeOwnerId?: 
     setRecordField(id, key, fieldValue) {
       updatePatient(id, (p) => ({ ...p, record: { ...p.record, [key]: fieldValue } }))
     },
-    submitPreRegistration(answers) {
+    async submitPreRegistration(answers) {
       const patient = patientFromQpc(answers, ownerId)
+      if (conectado) {
+        try {
+          await servidor.enviarPreCadastro(patient)
+          return true
+        } catch (error) {
+          toast.error(servidor.mensagemDeErro(error))
+          return false
+        }
+      }
       setState((current) => ({ ...current, patients: [...current.patients, patient] }))
+      return true
     },
     addAppointment(input) {
       setState((current) => ({
@@ -197,14 +227,17 @@ function buildAppData(state: State, setState: Store['setState'], scopeOwnerId?: 
       return { account }
     },
     setAccountStatus(id, status) {
+      if (conectado) return noServidor(() => servidor.situacaoDaConta(id, status === 'bloqueado' ? 'bloqueado' : 'ativo'), accountStatusMessages[status])
       setState((current) => ({ ...current, accounts: current.accounts.map((account) => (account.id === id ? { ...account, status } : account)) }))
       toast.success(accountStatusMessages[status])
     },
     updateProfile(id, update) {
+      if (conectado) return noServidor(() => servidor.atualizarPerfil(id, update), 'Perfil salvo')
       setState((current) => ({ ...current, accounts: current.accounts.map((account) => (account.id === id ? { ...account, ...update } : account)) }))
       toast.success('Perfil salvo')
     },
     deleteAccount(id) {
+      if (conectado) return noServidor(() => servidor.excluirConta(id), 'Conta excluída')
       setState((current) => ({ ...current, accounts: current.accounts.filter((account) => account.id !== id) }))
       toast.success('Conta excluída')
     },
@@ -213,6 +246,7 @@ function buildAppData(state: State, setState: Store['setState'], scopeOwnerId?: 
       toast.success('Configuração salva')
     },
     revokePatientAccess(patientId) {
+      if (conectado) return noServidor(() => servidor.removerAcesso(patientId), 'Acesso removido')
       setState((current) => ({ ...current, accounts: current.accounts.filter((account) => account.patientId !== patientId) }))
       toast.success('Acesso removido')
     },
@@ -235,6 +269,7 @@ function buildAppData(state: State, setState: Store['setState'], scopeOwnerId?: 
       toast.success('Registro excluído')
     },
     resetDemo() {
+      if (conectado) return void toast.error('Com o banco de verdade, os dados de exemplo não podem ser restaurados.')
       setState(seedState())
       toast.success('Dados de exemplo restaurados')
     },
@@ -242,6 +277,11 @@ function buildAppData(state: State, setState: Store['setState'], scopeOwnerId?: 
 }
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
+  return conectado ? <CloudProvider>{children}</CloudProvider> : <LocalProvider>{children}</LocalProvider>
+}
+
+/** Modo de teste: tudo no navegador. */
+function LocalProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(loadState)
 
   // Fotos ocupam espaço: se o navegador encher, avisa uma vez em vez de perder dados calado.
@@ -262,21 +302,120 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     [],
   )
 
-  const store = useMemo(() => ({ state, setState }), [state])
-  const value = useMemo(() => buildAppData(state, setState), [state])
+  const reload = useCallback(async () => {}, [])
+  return <Provide state={state} setState={setState} ready reload={reload}>{children}</Provide>
+}
+
+/** Recarrega do banco ao voltar para a página depois deste tempo. */
+const REFRESH_MS = 60_000
+
+/** Banco de verdade (Supabase): lê ao entrar e grava cada mudança. */
+function CloudProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState(emptyState)
+  const [sessionUserId, setSessionUserId] = useState<string | null>()
+  const [ready, setReady] = useState(false)
+  /** O que o banco já tem. Cada mudança na tela é comparada com isto. */
+  const synced = useRef(state)
+  const queue = useRef(Promise.resolve())
+  const loadedAt = useRef(0)
+
+  const reload = useCallback(async () => {
+    try {
+      let next = await servidor.carregar()
+      const me = next.accounts.find((account) => account.id === sessionUserId)
+      if (me?.role === 'nutricionista' && (await servidor.prepararPrimeiroAcesso(next))) next = await servidor.carregar()
+      synced.current = next
+      loadedAt.current = Date.now()
+      setState(next)
+    } catch (error) {
+      toast.error(servidor.mensagemDeErro(error))
+    } finally {
+      setReady(true)
+    }
+  }, [sessionUserId])
+
+  // Sessão: a do navegador (se houver) e as mudanças de login, logout e link de e-mail.
+  useEffect(() => {
+    const nuvem = servidor.nuvem!
+    void nuvem.auth.getSession().then(({ data }) => setSessionUserId(data.session?.user.id ?? null))
+    const { data } = nuvem.auth.onAuthStateChange((_event, session) => setSessionUserId(session?.user.id ?? null))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  useEffect(() => {
+    if (sessionUserId === undefined) return
+    setReady(false)
+    if (sessionUserId === null) {
+      // Sem login só as configurações públicas (cadastro aberto ou fechado).
+      void servidor.nuvem!
+        .from('configuracoes')
+        .select('chave, valor')
+        .then(
+          ({ data }) => {
+            const cadastro = data?.find((row) => row.chave === 'cadastro_pacientes')?.valor
+            const next = { ...emptyState(), settings: { ...defaultSettings, patientSignUp: cadastro !== false } }
+            synced.current = next
+            setState(next)
+            setReady(true)
+          },
+          () => setReady(true),
+        )
+      return
+    }
+    void reload()
+  }, [sessionUserId, reload])
+
+  // Grava em fila, na ordem em que as mudanças aconteceram. Se o banco recusar, avisa e volta ao que está salvo.
+  useEffect(() => {
+    if (!sessionUserId || state === synced.current) return
+    const before = synced.current
+    synced.current = state
+    queue.current = queue.current
+      .then(() => servidor.gravar(before, state))
+      .catch((error) => {
+        toast.error(servidor.mensagemDeErro(error))
+        return reload()
+      })
+  }, [state, sessionUserId, reload])
+
+  // Ao voltar para a aba, busca o que mudou em outro aparelho.
+  useEffect(() => {
+    const onFocus = () => {
+      if (sessionUserId && Date.now() - loadedAt.current > REFRESH_MS) queue.current = queue.current.then(reload)
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [sessionUserId, reload])
 
   return (
-    <StoreContext.Provider value={store}>
-      <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
+    <Provide state={state} setState={setState} sessionUserId={sessionUserId} ready={ready} reload={reload}>
+      {children}
+    </Provide>
+  )
+}
+
+function Provide({ children, ...store }: Store & { children: ReactNode }) {
+  const { state, setState, sessionUserId, ready, reload } = store
+  const value = useMemo(() => ({ state, setState, sessionUserId, ready, reload }), [state, setState, sessionUserId, ready, reload])
+  const data = useMemo(() => buildAppData(state, setState, reload), [state, setState, reload])
+  return (
+    <StoreContext.Provider value={value}>
+      <AppDataContext.Provider value={data}>{children}</AppDataContext.Provider>
     </StoreContext.Provider>
   )
+}
+
+export function useStore() {
+  const context = useContext(StoreContext)
+  if (!context) throw new Error('useStore precisa estar dentro de AppDataProvider')
+  return context
 }
 
 /** Dentro do painel: só os registros da nutricionista dona; contas e configurações continuam completas. */
 export function NutritionistData({ ownerId, children }: { ownerId: string; children: ReactNode }) {
   const store = useContext(StoreContext)
   if (!store) throw new Error('NutritionistData precisa estar dentro de AppDataProvider')
-  const { state, setState } = store
+  const { state, setState, reload } = store
 
   const value = useMemo(() => {
     const mine = <T extends { ownerId: string }>(items: T[]) => items.filter((item) => item.ownerId === ownerId)
@@ -289,8 +428,8 @@ export function NutritionistData({ ownerId, children }: { ownerId: string; child
       foods: mine(state.foods),
       mealLogs: mine(state.mealLogs),
     }
-    return buildAppData(scoped, setState, ownerId)
-  }, [state, setState, ownerId])
+    return buildAppData(scoped, setState, reload, ownerId)
+  }, [state, setState, reload, ownerId])
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>
 }

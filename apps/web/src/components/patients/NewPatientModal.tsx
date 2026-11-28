@@ -1,4 +1,5 @@
 import { ClipboardList, Link2, UserPlus } from 'lucide-react'
+import { conectado } from '../../data/nuvem'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button } from '../ui/Button'
@@ -52,9 +53,11 @@ export function NewPatientModal({ open, onClose }: NewPatientModalProps) {
               Abrir questionário
             </Link>
           </div>
-          <p className="mt-3 rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">
-            Modo de teste: as respostas só chegam ao painel neste navegador. Não envie este link a pacientes até o servidor estar pronto.
-          </p>
+          {!conectado && (
+            <p className="mt-3 rounded-xl bg-warn-soft px-3 py-2 text-xs text-warn">
+              Modo de teste: as respostas só chegam ao painel neste navegador. Não envie este link a pacientes até o servidor estar pronto.
+            </p>
+          )}
         </div>
       </div>
     </Modal>

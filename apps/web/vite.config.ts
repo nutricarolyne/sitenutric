@@ -19,6 +19,12 @@ export default defineConfig(({ mode }) => {
     // O navegador não usa variáveis do .env. Desligado, o Vite também não reinicia quando a tela
     // de chaves grava o .env.local: a chave nova já vale na hora pela memória do servidor.
     envDir: false,
+    // Exceção: o endereço e a chave publishable do Supabase vão para o navegador (são públicos).
+    // Vêm do .env.local no computador ou das variáveis do repositório no GitHub Pages.
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(env.VITE_SUPABASE_URL ?? ''),
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''),
+    },
     // Aceita conexões de outros computadores da rede, como os da Radmin VPN.
     server: { host: true },
   }

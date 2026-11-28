@@ -23,6 +23,8 @@ import { PresentialRegistrationPage } from './pages/PresentialRegistrationPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SignUpPage } from './pages/SignUpPage'
 import { WaitingApprovalPage } from './pages/WaitingApprovalPage'
+import { ForgotPasswordPage, NewPasswordPage } from './pages/PasswordPages'
+import { InvitePage } from './pages/InvitePage'
 import { AdminUsersPage } from './pages/admin/AdminAccountsPages'
 import { AppInstallPage } from './pages/AppInstallPage'
 import { AdminAppearancePage } from './pages/admin/AdminAppearancePage'
@@ -40,6 +42,9 @@ export function App() {
       <Route path="app/:sistema?" element={<AppInstallPage />} />
       <Route path={WAITING_PATH.slice(1)} element={<WaitingApprovalPage />} />
       <Route path="pre-cadastro" element={<PreRegistrationPage />} />
+      <Route path="esqueci-senha" element={<ForgotPasswordPage />} />
+      <Route path="nova-senha" element={<NewPasswordPage />} />
+      <Route path="convite/:codigo" element={<InvitePage />} />
 
       {/* Qualquer conta; cada página confere se o documento é da paciente. */}
       <Route element={<RequireRole />}>

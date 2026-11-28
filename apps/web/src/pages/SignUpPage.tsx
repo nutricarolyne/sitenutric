@@ -1,5 +1,5 @@
 import { cpfDigits, formatCpf, isValidCpf } from '@nutri/nucleo/cpf'
-import { UserPlus } from 'lucide-react'
+import { MailCheck, UserPlus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { AuthShell } from '../components/auth/AuthShell'
@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button'
 import { Field, inputClass } from '../components/ui/Field'
 import { Modal } from '../components/ui/Modal'
 import { homeFor, useAuth } from '../data/auth'
+import { cadastrar, conectado } from '../data/nuvem'
 import { useAppData } from '../data/store'
 import { PasswordInput } from './LoginPage'
 
@@ -24,6 +25,8 @@ export function SignUpPage() {
   const [cpf, setCpf] = useState('')
   const [termsOpen, setTermsOpen] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirmEmail, setConfirmEmail] = useState('')
 
   if (account) return <Navigate to={homeFor(account)} replace />
 
@@ -42,7 +45,7 @@ export function SignUpPage() {
     for (const element of event.currentTarget.elements) (element as HTMLInputElement).setCustomValidity?.('')
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
@@ -54,6 +57,22 @@ export function SignUpPage() {
     field('password').setCustomValidity(password.length >= MIN_PASSWORD ? '' : `A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`)
     field('confirm').setCustomValidity(password === text('confirm') ? '' : 'As senhas não são iguais.')
     if (!form.reportValidity()) return
+
+    if (conectado) {
+      setBusy(true)
+      const result = await cadastrar({ name: text('name'), cpf: cpfDigits(cpf), email: text('email'), password, phone: text('phone'), criarFicha: true, voltarPara: 'login' })
+      setBusy(false)
+      if (result === 'confirmar') return setConfirmEmail(text('email'))
+      if (typeof result === 'object') {
+        if (result.campo) {
+          field(result.campo).setCustomValidity(result.erro)
+          return void form.reportValidity()
+        }
+        setError(result.erro)
+      }
+      // 'entrou': a conta aparece e a página leva para a área da paciente.
+      return
+    }
 
     const result = createAccount({ name: text('name'), cpf: cpfDigits(cpf), email: text('email'), password })
     if ('error' in result) {
@@ -77,6 +96,18 @@ export function SignUpPage() {
         </p>
       }
     >
+      {confirmEmail ? (
+        <div role="status" className="mt-5 grid justify-items-center gap-3 text-center text-sm">
+          <MailCheck className="size-8 text-brand-700" aria-hidden />
+          <p className="font-semibold">Confirme o seu e-mail</p>
+          <p className="text-muted">
+            Mandamos um link para <strong className="text-ink">{confirmEmail}</strong>. Abra o link para ativar a conta e depois entre com o seu e-mail e senha.
+          </p>
+          <Link to="/login" className="font-semibold text-brand-700 underline">
+            Ir para o login
+          </Link>
+        </div>
+      ) : (
       <form onSubmit={handleSubmit} onChange={clearErrors} className="mt-5 grid gap-4">
         <Field label="Nome completo">
           <input name="name" required autoComplete="name" autoFocus className={inputClass} />
@@ -95,6 +126,9 @@ export function SignUpPage() {
 
         <Field label="E-mail">
           <input type="email" name="email" required autoComplete="email" className={inputClass} />
+        </Field>
+        <Field label="Celular / WhatsApp com DDD">
+          <input type="tel" name="phone" required={conectado} autoComplete="tel" inputMode="tel" placeholder="(31) 90000-0000" className={inputClass} />
         </Field>
         <div>
           <Field label="Senha">
@@ -122,17 +156,18 @@ export function SignUpPage() {
           </p>
         )}
 
-        <Button type="submit" className="w-full">
+        <Button type="submit" className="w-full" disabled={busy}>
           <UserPlus className="size-4" aria-hidden />
-          Criar conta
+          {busy ? 'Criando…' : 'Criar conta'}
         </Button>
       </form>
+      )}
 
       <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="Termos e condições">
         {/* O texto definitivo depende da Carolyne e de revisão jurídica. */}
         <div className="grid gap-3 text-sm text-muted">
           <p>O texto dos termos e condições ainda será definido.</p>
-          <p>Enquanto o site estiver em modo de teste, use apenas dados fictícios.</p>
+          {!conectado && <p>Enquanto o site estiver em modo de teste, use apenas dados fictícios.</p>}
         </div>
         <Button className="mt-5 w-full" onClick={() => setTermsOpen(false)}>
           Entendi

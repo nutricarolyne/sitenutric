@@ -8,6 +8,7 @@ Banco de dados, login e arquivos privados do site. Projeto `nutricarolynepereira
 |---|---|
 | `migrations/` | A estrutura do banco, em ordem de data. Já aplicada no projeto. |
 | `testes/` | Testes das regras de acesso. Rodam sem deixar nada gravado. |
+| `emails/` | Modelos dos e-mails do login com a identidade da Carolyne. |
 | `contas-iniciais.sql` | Papéis das contas da Carolyne, do admin e da Ana demo, e a ficha demo. |
 
 ## O que a estrutura faz
@@ -60,9 +61,10 @@ update public.perfis set papel = 'admin' where id = (select id from auth.users w
 - **URL e chave publishable/anon:** vão no site (`apps/web/.env.local`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`). São públicas por natureza; quem protege os dados são as regras acima.
 - **Chave secret/service_role e senha do banco:** nunca no site, no GitHub ou no chat.
 
-## O que falta (próxima etapa)
+## O que falta
 
-- Ligar as telas do site ao Supabase (hoje elas ainda usam os dados do navegador).
-- E-mail próprio para confirmação de cadastro e recuperação de senha (o envio padrão do Supabase tem limite baixo).
+- E-mail próprio (SMTP) para confirmação de cadastro e recuperação de senha. O envio padrão do Supabase só chega a quem é da equipe do projeto. Os modelos com a identidade da Carolyne estão em `emails/`.
 - Login com Google e Apple (precisa das contas de desenvolvedor).
 - Backup diário: só no plano Pro.
+
+O site já usa o banco: veja `notas/decisoes/2026-11-28-site-conectado.md`.
