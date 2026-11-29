@@ -86,13 +86,13 @@ function checkAdmins({ accounts }: Data): Pick<Check, 'status' | 'detail'> {
   return admins ? { status: 'ok', detail: `${pluralize(admins, 'conta de admin ativa', 'contas de admin ativas')}.` } : { status: 'erro', detail: 'Nenhuma conta de admin ativa.' }
 }
 
-/** Só confere se há chave: chamar a OpenAI aqui custaria uma análise a cada verificação. */
+/** Só confere se há chave: chamar o Gemini aqui gastaria uma análise a cada verificação. */
 async function checkAi(enabled: boolean): Promise<Pick<Check, 'status' | 'detail'>> {
   if (!enabled) return { status: 'desligado', detail: 'Desligada em Configurações.' }
   try {
     return (await iaDisponivel())
-      ? { status: 'ok', detail: 'Chave da OpenAI configurada. As pacientes já podem calcular nutrientes pela foto.' }
-      : { status: 'atencao', detail: conectado ? 'Falta a chave da OpenAI nos segredos do Supabase (OPENAI_API_KEY), ou a função "analisar-prato" ainda não foi publicada.' : 'Falta a chave da OpenAI: salve em Chaves de API, nesta tela.' }
+      ? { status: 'ok', detail: 'Chave do Gemini configurada. As pacientes já podem calcular nutrientes pela foto.' }
+      : { status: 'atencao', detail: conectado ? 'Falta a chave do Gemini nos segredos do Supabase (GEMINI_API_KEY), ou a função "analisar-prato" ainda não foi publicada.' : 'Falta a chave do Gemini: salve em Chaves de API, nesta tela.' }
   } catch {
     return { status: 'erro', detail: 'A rota /api/ia/status não respondeu. Ela só funciona com o servidor do site ligado.' }
   }
@@ -115,7 +115,7 @@ async function runChecks(data: Data): Promise<Check[]> {
   const [google, ai, server] = await Promise.all([checkGoogleReviews(), checkAi(data.settings.mealAnalysis), checkServer()])
   return [
     { id: 'google', group: 'servicos', label: 'Avaliações do Google', ...google },
-    { id: 'ia', group: 'servicos', label: 'Análise de prato com IA (OpenAI)', ...ai },
+    { id: 'ia', group: 'servicos', label: 'Análise de prato com IA (Gemini)', ...ai },
     { id: 'internet', group: 'servicos', label: 'Conexão com a internet', ...(navigator.onLine ? { status: 'ok', detail: 'Conectado.' } : { status: 'erro', detail: 'Sem conexão. Avaliações e WhatsApp não abrem.' }) },
     { id: 'whatsapp', group: 'servicos', label: 'WhatsApp de contato', ...(whatsappLink(contact.phone, '') ? { status: 'ok', detail: `Botões abrem conversa com ${contact.phone}.` } : { status: 'atencao', detail: 'Telefone de contato ausente ou incompleto em src/config/site.ts.' }) },
     { id: 'servidor', group: 'servicos', label: 'Servidor e banco de dados', ...server },

@@ -15,7 +15,7 @@ import { inputClass } from '../ui/Field'
 /** Segredos que as funções do Supabase usam (o nome é o que vai em Edge Functions → Secrets). */
 const segredosDoSupabase = [
   { name: 'GOOGLE_PLACES_API_KEY', label: 'Avaliações do Google', help: 'Chave da Places API (New), no Google Cloud.' },
-  { name: 'OPENAI_API_KEY', label: 'Análise de prato com IA', help: 'Chave da API da OpenAI. Opcional: OPENAI_MODEL troca o modelo.' },
+  { name: 'GEMINI_API_KEY', label: 'Análise de prato com IA', help: 'Chave do Google Gemini, criada no Google AI Studio. Opcional: GEMINI_MODEL troca o modelo.' },
 ]
 
 /** Página de segredos do projeto no painel do Supabase, montada a partir do endereço público do projeto. */

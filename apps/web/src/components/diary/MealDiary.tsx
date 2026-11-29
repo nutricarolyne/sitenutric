@@ -197,7 +197,7 @@ function NewMealCard({ patient, aiEnabled }: { patient: Patient; aiEnabled: bool
           </Button>
         </div>
         {aiReason && photo && <p className="mt-2 text-xs text-muted">{aiReason}</p>}
-        <p className="mt-2 text-xs text-muted">Ao calcular, a foto é enviada para a OpenAI, empresa que faz a análise. Não fotografe pessoas nem documentos.</p>
+        <p className="mt-2 text-xs text-muted">Ao calcular, a foto é enviada para o Google (Gemini), empresa que faz a análise. Não fotografe pessoas nem documentos.</p>
       </div>
     </Card>
   )

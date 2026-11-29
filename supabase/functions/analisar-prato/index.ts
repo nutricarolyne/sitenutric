@@ -1,13 +1,14 @@
 // Análise de foto de prato por IA (gerado por supabase/functions/gerar.mjs; edite lá).
-// Só quem está logado e ativo usa. A chave da OpenAI fica nos segredos do Supabase (OPENAI_API_KEY),
-// nunca no site, no app ou no repositório. Limite: 15 análises a cada 10 minutos por conta.
+// Só quem está logado e ativo usa. A chave do Google Gemini fica nos segredos do Supabase (GEMINI_API_KEY;
+// GEMINI_MODEL troca o modelo), nunca no site, no app ou no repositório. Limite: 15 análises a cada 10 minutos por conta.
 // GET  ?status=1 → { disponivel }      POST { image, meal } → { resultado, modelo } (o site confere com o núcleo)
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const PROMPT = "Você ajuda uma nutricionista a acompanhar pacientes. Analise a foto de uma refeição.\nListe cada alimento visível. Para cada um, estime a porção em medida caseira e em gramas, e os valores de calorias (kcal), proteínas, carboidratos, gorduras e fibras em gramas, usando valores médios de referência para alimentos consumidos no Brasil.\nResponda em português do Brasil. Seja conservador nas porções e diga em observacoes o que não deu para ver bem (molhos, óleo, recheios).\nSe a foto não mostrar comida, devolva a lista vazia, confianca \"baixa\" e explique em observacoes."
 const SCHEMA = {"type":"object","properties":{"itens":{"type":"array","items":{"type":"object","properties":{"alimento":{"type":"string"},"porcao":{"type":"string","description":"Medida caseira, por exemplo \"4 colheres de sopa\"."},"gramas":{"type":"number"},"kcal":{"type":"number"},"proteinas_g":{"type":"number"},"carboidratos_g":{"type":"number"},"gorduras_g":{"type":"number"},"fibras_g":{"type":"number"}},"required":["alimento","porcao","gramas","kcal","proteinas_g","carboidratos_g","gorduras_g","fibras_g"],"additionalProperties":false}},"confianca":{"type":"string","enum":["baixa","media","alta"]},"observacoes":{"type":"string"}},"required":["itens","confianca","observacoes"],"additionalProperties":false}
-const MODELO_PADRAO = 'gpt-6-luna'
-const IMAGEM = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
+// Estável e econômico na lista oficial do Gemini (consultada em 28/11/2026).
+const MODELO_PADRAO = 'gemini-3.5-flash-lite'
+const IMAGEM = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
 const MAX_IMAGEM = 4 * 1024 * 1024
 const LIMITE = 15
 const JANELA_MIN = 10
@@ -23,8 +24,8 @@ const responder = (status: number, corpo: unknown) =>
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const url = Deno.env.get('SUPABASE_URL')!
-  const chave = Deno.env.get('OPENAI_API_KEY')
-  const modelo = Deno.env.get('OPENAI_MODEL') ?? MODELO_PADRAO
+  const chave = Deno.env.get('GEMINI_API_KEY')
+  const modelo = Deno.env.get('GEMINI_MODEL') ?? MODELO_PADRAO
   // Chave secreta do projeto: a nova (SUPABASE_SECRET_KEYS) ou a antiga (service_role), a que existir.
   let segredo = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
   try {
@@ -65,27 +66,29 @@ Deno.serve(async (req) => {
   const controle = new AbortController()
   const tempo = setTimeout(() => controle.abort(), 45_000)
   try {
-    const resposta = await fetch('https://api.openai.com/v1/responses', {
+    const [, tipo, base64] = imagem.match(IMAGEM)!
+    const resposta = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`, {
       method: 'POST',
       signal: controle.signal,
-      headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
+      headers: { 'x-goog-api-key': chave, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: modelo,
-        input: [{ role: 'user', content: [
-          { type: 'input_text', text: refeicao ? `${PROMPT}\nRefeição informada pela paciente: ${refeicao}.` : PROMPT },
-          { type: 'input_image', image_url: imagem, detail: 'auto' },
+        contents: [{ role: 'user', parts: [
+          { text: refeicao ? `${PROMPT}\nRefeição informada pela paciente: ${refeicao}.` : PROMPT },
+          { inline_data: { mime_type: tipo, data: base64 } },
         ] }],
-        text: { format: { type: 'json_schema', name: 'analise_prato', schema: SCHEMA, strict: true } },
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA },
       }),
     })
     if (!resposta.ok) {
-      // No log, só o código da OpenAI. A chave e a foto nunca.
-      console.error('OpenAI respondeu', resposta.status)
-      const erro = resposta.status === 401 ? 'chave-recusada' : resposta.status === 404 || resposta.status === 400 ? 'modelo' : resposta.status === 429 ? 'cota' : 'falha-ia'
+      // No log, só o código e a mensagem do Gemini. A chave e a foto nunca.
+      const detalhe = await resposta.text().catch(() => '')
+      console.error('Gemini respondeu', resposta.status, detalhe.slice(0, 300))
+      const chaveRuim = resposta.status === 401 || resposta.status === 403 || (resposta.status === 400 && /API_KEY_INVALID|API key/i.test(detalhe))
+      const erro = chaveRuim ? 'chave-recusada' : resposta.status === 404 ? 'modelo' : resposta.status === 429 ? 'cota' : 'falha-ia'
       return responder(502, { error: erro })
     }
     const dados = await resposta.json()
-    const texto = typeof dados.output_text === 'string' ? dados.output_text : dados.output?.flatMap((i: { content?: unknown[] }) => i.content ?? []).find((p: { type?: string }) => p.type === 'output_text')?.text
+    const texto = dados.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? '').join('')
     if (!texto) return responder(502, { error: 'resposta-invalida' })
     return responder(200, { resultado: JSON.parse(texto), modelo })
   } catch (erro) {

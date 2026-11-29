@@ -25,7 +25,7 @@ export async function preparePhoto(source: Blob) {
 
 export type AiStatus = 'carregando' | 'disponivel' | 'indisponivel'
 
-/** Pergunta ao servidor se existe chave da OpenAI configurada. */
+/** Pergunta ao servidor se existe chave do Gemini configurada. */
 export function useAiStatus() {
   const [status, setStatus] = useState<AiStatus>('carregando')
   useEffect(() => {
@@ -55,9 +55,9 @@ export const aiErrorMessages: Record<string, string> = {
   'sem-chave': 'A análise com IA ainda não foi ativada.',
   limite: 'Muitas análises em pouco tempo. Tente de novo em alguns minutos.',
   'imagem-invalida': 'Não deu para ler essa foto. Tente outra.',
-  'chave-recusada': 'A chave da OpenAI foi recusada. Avise a administração do site.',
-  modelo: 'O modelo da OpenAI configurado não aceitou o pedido. Avise a administração do site.',
-  cota: 'A conta da OpenAI está sem saldo ou no limite. Avise a administração do site.',
+  'chave-recusada': 'A chave do Gemini foi recusada. Avise a administração do site.',
+  modelo: 'O modelo do Gemini configurado não aceitou o pedido. Avise a administração do site.',
+  cota: 'A conta do Gemini está sem saldo ou no limite de uso. Avise a administração do site.',
   tempo: 'A análise demorou demais. Tente de novo.',
   'resposta-invalida': 'A IA respondeu fora do formato esperado. Tente de novo.',
   desligada: 'A análise com IA está desligada pela administração.',

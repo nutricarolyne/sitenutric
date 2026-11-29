@@ -34,7 +34,7 @@ A sessão vence em 12 horas. Sair numa aba sai nas outras.
 
 ## Diário e análise com IA
 
-Na área da paciente, aba **Diário**: foto (câmera, galeria ou colar), refeição e observação. "Calcular nutrientes com IA" só funciona com a chave da OpenAI salva no admin; sem ela, o botão aparece indisponível com o motivo. A nutricionista vê os registros na ficha, aba **Diário Alimentar**, e de todas as pacientes juntas em **Diário das pacientes**, no menu lateral: grade de fotos, clique para ver quem postou, quando, a descrição e a análise (setas passam de um para outro). O número ao lado do menu conta os registros novos desde a última visita e some ao abrir. Os registros de exemplo (pratos desenhados, sem análise) aparecem num navegador novo ou depois de Admin → Configurações → Restaurar exemplo. Detalhes e pendências em `decisoes/2026-11-27-diario-e-ia.md`.
+Na área da paciente, aba **Diário**: foto (câmera, galeria ou colar), refeição e observação. "Calcular nutrientes com IA" só funciona com a chave do Google Gemini salva no admin; sem ela, o botão aparece indisponível com o motivo. A nutricionista vê os registros na ficha, aba **Diário Alimentar**, e de todas as pacientes juntas em **Diário das pacientes**, no menu lateral: grade de fotos, clique para ver quem postou, quando, a descrição e a análise (setas passam de um para outro). O número ao lado do menu conta os registros novos desde a última visita e some ao abrir. Os registros de exemplo (pratos desenhados, sem análise) aparecem num navegador novo ou depois de Admin → Configurações → Restaurar exemplo. Detalhes e pendências em `decisoes/2026-11-27-diario-e-ia.md`.
 
 ## Criar conta
 

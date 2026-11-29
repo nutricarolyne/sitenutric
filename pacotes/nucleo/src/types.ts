@@ -147,7 +147,7 @@ export interface Account {
 /** Regras do site que o admin pode mudar. */
 export interface SiteSettings {
   patientSignUp: boolean
-  /** Pacientes podem calcular nutrientes da foto do prato com IA (precisa da chave da OpenAI). */
+  /** Pacientes podem calcular nutrientes da foto do prato com IA (precisa da chave do Google Gemini). */
   mealAnalysis: boolean
 }
 

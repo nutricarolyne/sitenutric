@@ -1,4 +1,4 @@
-// Serviços externos com chave secreta (OpenAI e Google), sempre pelo servidor.
+// Serviços externos com chave secreta (Google Gemini e Google Places), sempre pelo servidor.
 // Com o Supabase: funções do servidor (Edge Functions) "analisar-prato" e "avaliacoes".
 // No modo de teste no computador: as rotas /api do Vite (apps/web/server).
 import { normalizeReviews, type GoogleReviewsData } from '@nutri/nucleo/googleReviews'
@@ -35,7 +35,7 @@ export async function analisarPrato(image: string, meal: string): Promise<MealAn
     const { data, error } = await nuvem!.functions.invoke('analisar-prato', { body: { image, meal } })
     if (error) return { erro: await codigoDoErro(error) }
     const { resultado, modelo } = data as { resultado?: unknown; modelo?: string }
-    return parseMealAnalysis(resultado, modelo ?? 'openai') ?? { erro: 'resposta-invalida' }
+    return parseMealAnalysis(resultado, modelo ?? 'gemini') ?? { erro: 'resposta-invalida' }
   }
   const response = await fetch('/api/analisar-prato', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image, meal }) })
   const body = await response.json().catch(() => ({}))
