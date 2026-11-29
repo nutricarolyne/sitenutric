@@ -67,7 +67,7 @@ update public.perfis set papel = 'admin' where id = (select id from auth.users w
 
 | Função | Quem usa | Segredo que falta (Edge Functions → Secrets) |
 |---|---|---|
-| `analisar-prato` | Só conta logada e ativa. Limite de 15 análises a cada 10 minutos por conta (tabela `uso_ia`). Respeita o liga/desliga da IA nas configurações. | `OPENAI_API_KEY` (e, se quiser trocar o modelo, `OPENAI_MODEL`) |
+| `analisar-prato` | Só conta logada e ativa. Limite de 15 análises a cada 10 minutos por conta (tabela `uso_ia`). Respeita o liga/desliga da IA nas configurações. | `GEMINI_API_KEY` (e, se quiser trocar o modelo, `GEMINI_MODEL`). Até 28/11/2026 era a OpenAI |
 | `avaliacoes` | Página principal, sem login. | `GOOGLE_PLACES_API_KEY` |
 
 As duas estão com "Verify JWT with legacy secret" **desligado**: a de análise confere o login por dentro, e a de avaliações é pública. Enquanto o segredo não existe, a análise aparece como "ainda não foi ativada" e a página mostra os depoimentos fixos.

@@ -64,4 +64,4 @@ Rotas do servidor de desenvolvimento (`apps/web/server`), que vão para o servid
 | `/api/chaves` | `apiKeysPlugin.ts` | Admin, só neste computador |
 | `/api/ia/status` e `/api/analisar-prato` | `mealAnalysisPlugin.ts` | Diário da paciente (com limite de pedidos por endereço) |
 
-Para testar a análise sem gastar, aponte o servidor para uma imitação local da OpenAI com a variável `OPENAI_BASE_URL`.
+Para testar a análise sem gastar, aponte o servidor para uma imitação local do Gemini com a variável `GEMINI_BASE_URL`.

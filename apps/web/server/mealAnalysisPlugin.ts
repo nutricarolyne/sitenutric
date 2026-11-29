@@ -3,16 +3,17 @@ import type { Connect, Plugin } from 'vite'
 import { getApiKey } from './apiKeysPlugin'
 
 // Rotas da análise de prato por IA:
-// GET  /api/ia/status        → se a análise está disponível (há chave da OpenAI)
+// GET  /api/ia/status        → se a análise está disponível (há chave do Gemini)
 // POST /api/analisar-prato   → recebe a foto e devolve a estimativa de nutrientes
-// A chave fica só aqui no servidor. Quando houver servidor próprio, estas rotas vão para lá e passam a exigir login.
+// Modo de teste no computador. Com o Supabase, quem faz isso é a função "analisar-prato" (supabase/functions).
 
-const DEFAULT_MODEL = 'gpt-6-luna'
+/** Estável e econômico na lista oficial do Gemini (consultada em 28/11/2026). */
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 const MAX_BODY = 4 * 1024 * 1024
 const TIMEOUT_MS = 45_000
-/** Por endereço de rede: evita que alguém na mesma rede gaste a conta da OpenAI. */
+/** Por endereço de rede: evita que alguém na mesma rede gaste a conta do Gemini. */
 const LIMIT = { requests: 15, windowMs: 10 * 60_000 }
-const IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/
+const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
 
 const recent = new Map<string, number[]>()
 
@@ -36,11 +37,10 @@ function readBody(request: Connect.IncomingMessage) {
   })
 }
 
-/** Texto da resposta da OpenAI (Responses API): fica em output[].content[] com type "output_text". */
+/** Texto da resposta do Gemini (generateContent): fica em candidates[0].content.parts[].text. */
 function outputText(response: unknown) {
-  const data = response as { output_text?: string; output?: { type?: string; content?: { type?: string; text?: string }[] }[] }
-  if (typeof data.output_text === 'string') return data.output_text
-  return data.output?.flatMap((item) => item.content ?? []).find((part) => part.type === 'output_text')?.text
+  const data = response as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
+  return data.candidates?.[0]?.content?.parts?.map((part) => part.text ?? '').join('') || undefined
 }
 
 export function mealAnalysisPlugin(): Plugin {
@@ -55,8 +55,8 @@ export function mealAnalysisPlugin(): Plugin {
       response.end(JSON.stringify(body))
     }
 
-    const apiKey = getApiKey('OPENAI_API_KEY')
-    const model = getApiKey('OPENAI_MODEL') ?? DEFAULT_MODEL
+    const apiKey = getApiKey('GEMINI_API_KEY')
+    const model = getApiKey('GEMINI_MODEL') ?? DEFAULT_MODEL
     if (route === '/api/ia/status') return send(200, { disponivel: Boolean(apiKey) })
     if (request.method !== 'POST') return send(405, { error: 'metodo' })
     if (!request.headers['content-type']?.startsWith('application/json')) return send(415, { error: 'formato' })
@@ -77,29 +77,31 @@ export function mealAnalysisPlugin(): Plugin {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
     try {
-      const result = await fetch(`${process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1'}/responses`, {
+      const [, mimeType, data] = image.match(IMAGE)!
+      const base = process.env.GEMINI_BASE_URL ?? 'https://generativelanguage.googleapis.com/v1beta'
+      const result = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
         signal: controller.signal,
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model,
-          input: [
+          contents: [
             {
               role: 'user',
-              content: [
-                { type: 'input_text', text: meal ? `${MEAL_ANALYSIS_PROMPT}\nRefeição informada pela paciente: ${meal}.` : MEAL_ANALYSIS_PROMPT },
-                { type: 'input_image', image_url: image, detail: 'auto' },
+              parts: [
+                { text: meal ? `${MEAL_ANALYSIS_PROMPT}\nRefeição informada pela paciente: ${meal}.` : MEAL_ANALYSIS_PROMPT },
+                { inline_data: { mime_type: mimeType, data } },
               ],
             },
           ],
-          text: { format: { type: 'json_schema', name: 'analise_prato', schema: MEAL_ANALYSIS_SCHEMA, strict: true } },
+          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: MEAL_ANALYSIS_SCHEMA },
         }),
       })
       if (!result.ok) {
-        // Só o código e a mensagem da OpenAI vão para o log; a chave e a foto, nunca.
+        // Só o código e a mensagem do Gemini vão para o log; a chave e a foto, nunca.
         const detail = await result.text().catch(() => '')
-        console.error(`[ia] OpenAI respondeu ${result.status}: ${detail.slice(0, 300)}`)
-        const code = result.status === 401 ? 'chave-recusada' : result.status === 404 || result.status === 400 ? 'modelo' : result.status === 429 ? 'cota' : 'falha-ia'
+        console.error(`[ia] Gemini respondeu ${result.status}: ${detail.slice(0, 300)}`)
+        const badKey = result.status === 401 || result.status === 403 || (result.status === 400 && /API_KEY_INVALID|API key/i.test(detail))
+        const code = badKey ? 'chave-recusada' : result.status === 404 ? 'modelo' : result.status === 429 ? 'cota' : 'falha-ia'
         return send(502, { error: code })
       }
       const text = outputText(await result.json())
@@ -108,7 +110,7 @@ export function mealAnalysisPlugin(): Plugin {
       send(200, { analysis })
     } catch (error) {
       const aborted = (error as Error).name === 'AbortError'
-      console.error(`[ia] ${aborted ? 'Tempo esgotado' : 'Falha'} ao consultar a OpenAI:`, aborted ? '' : (error as Error).message)
+      console.error(`[ia] ${aborted ? 'Tempo esgotado' : 'Falha'} ao consultar o Gemini:`, aborted ? '' : (error as Error).message)
       send(aborted ? 504 : 502, { error: aborted ? 'tempo' : 'falha-ia' })
     } finally {
       clearTimeout(timer)

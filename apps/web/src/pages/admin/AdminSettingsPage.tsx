@@ -13,7 +13,7 @@ type ToggleKey = keyof SiteSettings
 
 const settingsList: { key: ToggleKey; label: string; hint: string }[] = [
   { key: 'patientSignUp', label: 'Pacientes podem criar conta', hint: 'Desligado, só a nutricionista libera o acesso pela ficha da paciente.' },
-  { key: 'mealAnalysis', label: 'Análise de prato com IA', hint: 'Pacientes calculam os nutrientes da foto da refeição no diário. Precisa da chave da OpenAI em Funções e APIs; cada análise é cobrada pela OpenAI.' },
+  { key: 'mealAnalysis', label: 'Análise de prato com IA', hint: 'Pacientes calculam os nutrientes da foto da refeição no diário. Precisa da chave do Google Gemini em Funções e APIs; o uso segue o plano da conta no Google AI Studio.' },
 ]
 
 function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (checked: boolean) => void; label: string; hint: string }) {

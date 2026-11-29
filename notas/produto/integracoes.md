@@ -13,7 +13,7 @@ Pesquisa feita em 01/11/2026. Conferir preços e regras de novo antes de impleme
 | 5 | WhatsApp oficial (Cloud API) | Lembretes e confirmações automáticas | Cobra por mensagem entregue. Conferir a tabela oficial em reais |
 | 6 | Mercado Pago | Pix e baixa automática | Confirmar a taxa atual |
 | 7 | Instagram | Direct, posts e métricas | Exige conta profissional. Não serve para lembretes. Não puxa fotos de conta pessoal (ver `decisoes/2026-11-27-diario-e-ia.md`) |
-| 8 | OpenAI (IA) | Estima nutrientes pela foto do prato no diário da paciente | Feito em 27/11/2026, falta a chave. Cobra por análise. A foto sai do Brasil: revisar LGPD |
+| 8 | Google Gemini (IA) | Estima nutrientes pela foto do prato no diário da paciente | Feito em 27/11/2026 com a OpenAI e trocado para o Gemini em 28/11/2026 (`decisoes/2026-11-28-ia-gemini.md`). A foto sai do Brasil: revisar LGPD |
 
 ## Decisões
 
