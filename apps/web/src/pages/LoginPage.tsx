@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button'
 import { Field, inputClass } from '../components/ui/Field'
 import { contact } from '../config/site'
 import { homeFor, useAuth } from '../data/auth'
-import { conectado, erroDoLoginSocial } from '../data/nuvem'
+import { conectado, erroDoLoginSocial, naJanelaDeLogin } from '../data/nuvem'
 import { asset } from '../lib/asset'
 
 const helpLink = whatsappLink(contact.phone, 'Olá, Carolyne! Estou com problemas para acessar a minha conta.')
@@ -37,6 +37,15 @@ export function LoginPage() {
   // Na volta do Google/Apple com erro (cadastro fechado, login cancelado), o aviso aparece aqui.
   const [error, setError] = useState(() => (conectado ? (erroDoLoginSocial() ?? '') : ''))
   const [busy, setBusy] = useState(false)
+
+  // Dentro da janela flutuante do Google/Apple: o site, atrás, já recebeu o login; esta janela fecha sozinha.
+  if (account && naJanelaDeLogin()) {
+    return (
+      <AuthShell title="Pronto!" backTo="/">
+        <p className="mt-5 text-sm text-muted">Você entrou na sua conta. Esta janela fecha sozinha; se continuar aberta, pode fechá-la e voltar ao site.</p>
+      </AuthShell>
+    )
+  }
 
   // Volta ao endereço pedido antes do login, se ele for permitido para esta conta.
   if (account) {

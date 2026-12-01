@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { conectado, entrarCom, PROVEDORES_LIGADOS, type Provedor } from '../../data/nuvem'
+import { conectado, entrarCom, ouvirJanelaDeLogin, PROVEDORES_LIGADOS, type Provedor } from '../../data/nuvem'
 import { noApp } from '../../lib/nativo'
 import { GoogleIcon } from '../landing/ReviewCard'
 import { Button } from '../ui/Button'
@@ -24,17 +24,19 @@ const provedores: { id: Provedor; nome: string; icon: ReactNode }[] = [
  */
 export function SocialLogin({ verbo = 'Entrar' }: { verbo?: 'Entrar' | 'Criar conta' }) {
   const [abrindo, setAbrindo] = useState<Provedor | null>(null)
+
+  // Erro na janela do Google/Apple (cadastros fechados, login cancelado) aparece aqui no site.
+  useEffect(() => (conectado ? ouvirJanelaDeLogin((erro) => toast.error(erro)) : undefined), [])
+
   if (noApp) return null
 
   async function abrir(provedor: Provedor, nome: string) {
     if (!conectado || !PROVEDORES_LIGADOS[provedor]) return void toast.info(`${verbo} com ${nome} estará disponível em breve.`)
     setAbrindo(provedor)
     const erro = await entrarCom(provedor)
-    // Sem erro, a página vai para o Google/Apple; com erro, fica aqui.
-    if (erro) {
-      setAbrindo(null)
-      toast.error(erro)
-    }
+    // A janela flutuante já abriu (ou a página foi para o Google, se o navegador bloqueou a janela).
+    setAbrindo(null)
+    if (erro) toast.error(erro)
   }
 
   return (
