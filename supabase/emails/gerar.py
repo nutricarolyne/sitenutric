@@ -7,7 +7,7 @@ As partes {{ .ConfirmationURL }}, {{ .Email }} etc. são preenchidas pelo Supaba
 
 from pathlib import Path
 
-SITE = 'https://nutricarolyne.github.io/sitenutric/'
+SITE = 'https://nutricarolynepereira.com.br/'
 LOGO = SITE + 'marca/logo.png'
 WHATSAPP = 'https://wa.me/5531971310562'
 EMAIL = 'carolynepereira.consultorio@gmail.com'
@@ -102,7 +102,7 @@ def email(*, preheader, titulo, saudacao, texto, botao, itens=(), aviso, rodape_
 
 <p style="{CORPO};font-size:11px;line-height:1.6;color:{C["suave"]};text-align:center;margin:18px 0 0;">
   Carolyne Pereira · Nutricionista · CRN9 30224<br>
-  <a href="{SITE}" style="color:{C["suave"]};">nutricarolyne.github.io/sitenutric</a><br>
+  <a href="{SITE}" style="color:{C["suave"]};">nutricarolynepereira.com.br</a><br>
   Este é um e-mail automático. Para falar com a gente, use os contatos acima.
 </p>
 
