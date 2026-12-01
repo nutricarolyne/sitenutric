@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 import { AppPhone } from '../components/landing/AppPhone'
 import { GoogleReviews, useGoogleReviews } from '../components/landing/GoogleReviews'
 import { Reveal } from '../components/landing/Reveal'
-import { GoogleReviewsButton, MAX_REVIEWS, ReviewCard, reviewItemClass, reviewsGridClass, Stars } from '../components/landing/ReviewCard'
+import { MAX_REVIEWS, ReviewCard, reviewItemClass, reviewsGridClass, ReviewsSummaryCard, Stars, summaryItemClass } from '../components/landing/ReviewCard'
 import { Blob, GoldLine, Leaf } from '../components/landing/Shapes'
 import { buttonClass } from '../components/ui/Button'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
@@ -215,6 +215,8 @@ function Care() {
   )
 }
 
+const fixedReviews = testimonials.slice(0, MAX_REVIEWS)
+
 function Reviews() {
   const googleReviews = useGoogleReviews()
 
@@ -226,23 +228,16 @@ function Reviews() {
       {googleReviews ? (
         <GoogleReviews data={googleReviews} fallbackUrl={contact.reviewsUrl} />
       ) : (
-        <>
-          <p className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-display text-3xl font-medium lining-nums tabular-nums">{reviewsSummary.rating}</span>
-            <Stars />
-            <span className="text-sm text-muted">{reviewsSummary.count} no Google</span>
-          </p>
-          <ul className={reviewsGridClass}>
-            {testimonials.slice(0, MAX_REVIEWS).map(({ author, text, photo, month }) => (
-              <li key={author} className={reviewItemClass(Math.min(testimonials.length, MAX_REVIEWS))}>
-                <ReviewCard author={author} text={text} photo={photo} when={timeAgo(month)} />
-              </li>
-            ))}
-          </ul>
-          <div className="mt-8 text-center">
-            <GoogleReviewsButton href={contact.reviewsUrl} label={`Ver todas as ${reviewsSummary.count} no Google`} rating={reviewsSummary.rating} />
-          </div>
-        </>
+        <ul className={reviewsGridClass}>
+          {fixedReviews.map(({ author, text, photo, month }) => (
+            <li key={author} className={reviewItemClass(fixedReviews.length + 1)}>
+              <ReviewCard author={author} text={text} photo={photo} when={timeAgo(month)} />
+            </li>
+          ))}
+          <li className={`${reviewItemClass(fixedReviews.length + 1)} ${summaryItemClass}`}>
+            <ReviewsSummaryCard href={contact.reviewsUrl} rating={reviewsSummary.rating} count={reviewsSummary.count} />
+          </li>
+        </ul>
       )}
       <p className="mt-4 text-center text-xs text-muted">Os resultados podem não ocorrer da mesma forma para todas as pessoas.</p>
     </section>
