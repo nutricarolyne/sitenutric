@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 import { AppPhone } from '../components/landing/AppPhone'
 import { GoogleReviews, useGoogleReviews } from '../components/landing/GoogleReviews'
 import { Reveal } from '../components/landing/Reveal'
-import { GoogleReviewsButton, ReviewCard, reviewItemClass, reviewsGridClass, Stars } from '../components/landing/ReviewCard'
+import { GoogleReviewsButton, MAX_REVIEWS, ReviewCard, reviewItemClass, reviewsGridClass, Stars } from '../components/landing/ReviewCard'
 import { Blob, GoldLine, Leaf } from '../components/landing/Shapes'
 import { buttonClass } from '../components/ui/Button'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
@@ -233,14 +233,14 @@ function Reviews() {
             <span className="text-sm text-muted">{reviewsSummary.count} no Google</span>
           </p>
           <ul className={reviewsGridClass}>
-            {testimonials.map(({ author, text, photo, month }) => (
-              <li key={author} className={reviewItemClass}>
+            {testimonials.slice(0, MAX_REVIEWS).map(({ author, text, photo, month }) => (
+              <li key={author} className={reviewItemClass(Math.min(testimonials.length, MAX_REVIEWS))}>
                 <ReviewCard author={author} text={text} photo={photo} when={timeAgo(month)} />
               </li>
             ))}
           </ul>
           <div className="mt-8 text-center">
-            <GoogleReviewsButton href={contact.reviewsUrl} />
+            <GoogleReviewsButton href={contact.reviewsUrl} label={`Ver todas as ${reviewsSummary.count} no Google`} rating={reviewsSummary.rating} />
           </div>
         </>
       )}
