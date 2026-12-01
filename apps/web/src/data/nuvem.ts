@@ -515,14 +515,48 @@ export type Provedor = 'google' | 'apple'
 /** Provedores já ligados em Supabase → Authentication → Sign In / Providers. */
 export const PROVEDORES_LIGADOS: Record<Provedor, boolean> = { google: true, apple: false }
 
+/** Nome da janela do Google/Apple e do canal que ela usa para avisar o site. */
+const JANELA_LOGIN = 'login-social'
+/** Marca, no endereço de volta, que o login aconteceu na janela flutuante. */
+export const PARAMETRO_JANELA = 'janela'
+
 /**
- * Leva para o login do Google ou da Apple; a volta é para /login, que abre a área da conta.
+ * Abre o login do Google ou da Apple numa janela flutuante, com o site aberto atrás.
+ * A sessão chega ao site sozinha (o Supabase sincroniza as abas) e a janela fecha.
+ * Se o navegador bloquear a janela, o login abre na própria página e volta para /login.
  * E-mail já cadastrado: o Supabase liga o Google/Apple à conta que existe. E-mail novo: cria a conta (termos no primeiro acesso).
  */
 export async function entrarCom(provedor: Provedor) {
-  const { error } = await nuvem!.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: linkDoSite('login') } })
-  return error ? 'Não foi possível abrir o login. Confira a internet e tente de novo.' : null
+  const largura = 480
+  const altura = 640
+  const left = Math.round(window.screenX + (window.outerWidth - largura) / 2)
+  const top = Math.round(window.screenY + (window.outerHeight - altura) / 2)
+  // Aberta já no clique: depois de esperar o servidor, o navegador bloquearia a janela.
+  const janela = window.open('', JANELA_LOGIN, `popup,width=${largura},height=${altura},left=${left},top=${top}`)
+  const { data, error } = await nuvem!.auth.signInWithOAuth({
+    provider: provedor,
+    options: { redirectTo: linkDoSite(janela ? `login?${PARAMETRO_JANELA}=1` : 'login'), skipBrowserRedirect: Boolean(janela) },
+  })
+  if (error || !data.url) {
+    janela?.close()
+    return 'Não foi possível abrir o login. Confira a internet e tente de novo.'
+  }
+  if (janela) janela.location.href = data.url
+  return null
 }
+
+/** O site ouve a janela do Google/Apple: ela avisa quando deu erro (o login em si chega pela sessão). */
+export function ouvirJanelaDeLogin(aoErrar: (erro: string) => void) {
+  if (typeof BroadcastChannel === 'undefined') return () => undefined
+  const canal = new BroadcastChannel(JANELA_LOGIN)
+  canal.onmessage = (event: MessageEvent<{ erro?: string | null }>) => {
+    if (event.data?.erro) aoErrar(event.data.erro)
+  }
+  return () => canal.close()
+}
+
+/** true dentro da janela flutuante, depois da volta do Google/Apple. */
+export const naJanelaDeLogin = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has(PARAMETRO_JANELA)
 
 /** Erro que o Supabase devolve na volta do Google/Apple (na busca ou no # do endereço), ou null. */
 export function erroDoLoginSocial(): string | null {
@@ -648,4 +682,20 @@ export function ouvirMensagens(aoChegar: (mensagem: ChatMessage) => void, aoMuda
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mensagens' }, (payload) => aoMudar(mensagemDe(payload.new as Row)))
     .subscribe()
   return () => void nuvem!.removeChannel(canal)
+}
+
+// Dentro da janela flutuante do Google/Apple: quando a sessão chega (ou o login falha), avisa o site e fecha.
+if (nuvem && naJanelaDeLogin()) {
+  const fechar = (erro: string | null) => {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const canal = new BroadcastChannel(JANELA_LOGIN)
+      canal.postMessage({ erro })
+      canal.close()
+    }
+    // Um instante para a sessão chegar à página do site antes de a janela sumir.
+    setTimeout(() => window.close(), 400)
+  }
+  const erro = erroDoLoginSocial()
+  if (erro) fechar(erro)
+  else nuvem.auth.onAuthStateChange((_evento, sessao) => sessao && fechar(null))
 }

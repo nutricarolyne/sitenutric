@@ -3,6 +3,7 @@
 ## Como funciona
 
 - Botões "Entrar com Google" (login) e "Criar conta com Google" (criar conta), em `components/auth/SocialLogin.tsx`. No app (Capacitor) não aparecem: o Google bloqueia login dentro de WebView.
+- O login abre numa janela flutuante, com o site aberto atrás. A janela volta para `/login?janela=1`, o Supabase passa a sessão para a aba do site (BroadcastChannel) e a janela fecha sozinha; erros vão para o site pelo canal `login-social`. Se o navegador bloquear a janela, o login abre na própria página.
 - E-mail que já tem conta: o Supabase liga o Google à conta existente (vinculação automática por e-mail verificado). Vale igual para a Apple.
 - E-mail novo: o Supabase cria a conta; o gatilho `ao_criar_conta` (migração `20261130230000_login_social.sql`) pega o nome do Google e abre a ficha de pré-cadastro, como o "Criar conta" do site.
 - Se "Pacientes podem criar conta" estiver desligado, o gatilho recusa a conta nova e o login mostra o aviso de cadastros fechados.
