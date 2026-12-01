@@ -250,6 +250,7 @@ function accountFrom(row: Row, patients: Row[]): Account {
     phone: text(row.telefone),
     crn: text(row.crn),
     patientId: patients.find((p) => p.conta_id === row.id)?.id as string | undefined,
+    termsAccepted: Boolean(row.aceite_termos_versao),
   }
 }
 
@@ -508,6 +509,35 @@ export async function cadastrar(c: Cadastro): Promise<'entrou' | 'confirmar' | {
   if (data.user && data.user.identities?.length === 0) return { erro: 'Este e-mail já tem uma conta. Use “Entrar” na tela de login.', campo: 'email' }
   return data.session ? 'entrou' : 'confirmar'
 }
+
+export type Provedor = 'google' | 'apple'
+
+/** Provedores já ligados em Supabase → Authentication → Sign In / Providers. */
+export const PROVEDORES_LIGADOS: Record<Provedor, boolean> = { google: true, apple: false }
+
+/**
+ * Leva para o login do Google ou da Apple; a volta é para /login, que abre a área da conta.
+ * E-mail já cadastrado: o Supabase liga o Google/Apple à conta que existe. E-mail novo: cria a conta (termos no primeiro acesso).
+ */
+export async function entrarCom(provedor: Provedor) {
+  const { error } = await nuvem!.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: linkDoSite('login') } })
+  return error ? 'Não foi possível abrir o login. Confira a internet e tente de novo.' : null
+}
+
+/** Erro que o Supabase devolve na volta do Google/Apple (na busca ou no # do endereço), ou null. */
+export function erroDoLoginSocial(): string | null {
+  const busca = new URLSearchParams(window.location.search)
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const codigo = busca.get('error') ?? hash.get('error')
+  const descricao = busca.get('error_description') ?? hash.get('error_description') ?? ''
+  if (!codigo && !descricao) return null
+  if (codigo === 'access_denied') return 'O login foi cancelado.'
+  if (/saving new user/i.test(descricao)) return 'Não foi possível criar a sua conta. Os cadastros pelo site estão fechados no momento: fale com a sua nutricionista para receber o seu acesso.'
+  return 'Não foi possível entrar. Tente de novo ou use o seu e-mail e senha.'
+}
+
+/** Registra o aceite dos termos (primeiro acesso de quem criou a conta pelo Google ou pela Apple). */
+export const aceitarTermos = (novidades: boolean) => rpc('aceitar_termos', { p_versao: TERMOS_VERSAO, p_novidades: novidades })
 
 /** Manda o e-mail com o link para criar uma senha nova. Sempre parece dar certo, para não revelar quem tem conta. */
 export async function enviarLinkDeSenha(email: string) {

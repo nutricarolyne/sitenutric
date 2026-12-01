@@ -13,6 +13,9 @@ const SESSION_KEY = 'painel-carolyne-sessao'
 /** Depois disso, a pessoa precisa entrar de novo. */
 const SESSION_HOURS = 12
 export const WAITING_PATH = '/aguardando-aprovacao'
+/** Primeiro acesso de quem criou a conta pelo Google ou pela Apple: aceitar os termos antes de usar a área. */
+export const TERMS_PATH = '/aceitar-termos'
+export const needsTerms = (account: Account) => account.role === 'paciente' && account.termsAccepted === false
 
 interface Auth {
   account: Account | null
@@ -140,6 +143,7 @@ export function useAuth() {
 
 export function homeFor(account: Account) {
   if (account.status === 'pendente') return WAITING_PATH
+  if (needsTerms(account)) return TERMS_PATH
   if (account.role === 'admin') return '/admin'
   return account.role === 'nutricionista' ? '/painel' : '/minha-area'
 }
@@ -150,7 +154,7 @@ export function RequireRole({ role }: { role?: Account['role'] }) {
   const location = useLocation()
   if (!ready) return <Loading />
   if (!account) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-  if (account.status === 'pendente' || (role && account.role !== role)) return <Navigate to={homeFor(account)} replace />
+  if (account.status === 'pendente' || needsTerms(account) || (role && account.role !== role)) return <Navigate to={homeFor(account)} replace />
   return <Outlet />
 }
 

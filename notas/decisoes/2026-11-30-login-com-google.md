@@ -1,0 +1,22 @@
+# Entrar com Google (e Apple) — 30/11/2026
+
+## Como funciona
+
+- Botões "Entrar com Google" (login) e "Criar conta com Google" (criar conta), em `components/auth/SocialLogin.tsx`. No app (Capacitor) não aparecem: o Google bloqueia login dentro de WebView.
+- E-mail que já tem conta: o Supabase liga o Google à conta existente (vinculação automática por e-mail verificado). Vale igual para a Apple.
+- E-mail novo: o Supabase cria a conta; o gatilho `ao_criar_conta` (migração `20261130230000_login_social.sql`) pega o nome do Google e abre a ficha de pré-cadastro, como o "Criar conta" do site.
+- Se "Pacientes podem criar conta" estiver desligado, o gatilho recusa a conta nova e o login mostra o aviso de cadastros fechados.
+- No primeiro acesso, a conta sem aceite vai para `/aceitar-termos` (termos e novidades), pela função `aceitar_termos`. Vale para qualquer paciente sem aceite registrado.
+- Apple: botão pronto, desligado em `PROVEDORES_LIGADOS` (`data/nuvem.ts`) até existir a conta Apple Developer (paga) e o provedor no Supabase.
+
+## Onde está configurado
+
+- Google Cloud, conta da Carolyne, projeto "Avaliacoes do Google" (`civic-beaker-516400-c8`), Google Auth Platform:
+  - Branding: "Carolyne Pereira Nutricionista", e-mail do consultório, página inicial e política de privacidade do site.
+  - Cliente OAuth "Site Carolyne Pereira (Supabase)": origem `https://nutricarolynepereira.com.br`, redirecionamento `https://lhfqgnxidlbysyzzkxfk.supabase.co/auth/v1/callback`.
+  - A chave secreta do cliente só fica no Supabase (Authentication → Sign In / Providers → Google).
+- Escopos: só os básicos (e-mail, perfil). Sem logotipo na tela do Google, para não precisar de verificação.
+
+## Política de privacidade
+
+`/privacidade` (`pages/PrivacyPage.tsx`) é um rascunho escrito a partir do que o site faz de fato. Falta a revisão da Carolyne (e, de preferência, de um advogado). Ao trocar serviços ou dados coletados, atualizar a página e a data.

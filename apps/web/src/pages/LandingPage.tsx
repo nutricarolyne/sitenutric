@@ -383,6 +383,9 @@ export function LandingPage() {
           <Link to="/app" className="hover:text-ink hover:underline">
             Baixe o app
           </Link>
+          <Link to="/privacidade" className="hover:text-ink hover:underline">
+            Política de privacidade
+          </Link>
           <a href="https://skiper-ui.com" target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
             Efeitos do menu: Skiper UI
           </a>
