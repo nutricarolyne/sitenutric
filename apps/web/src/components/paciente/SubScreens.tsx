@@ -709,7 +709,7 @@ export function PerfilScreen({ patient, back }: Props) {
             <li>
               <button
                 type="button"
-                onClick={() => void notificacaoDeTeste().then((ok) => (ok ? toast.success('Notificação enviada. Confira na barra do celular.') : toast.error('Permita as notificações do Nutri Carol nas configurações do celular.')))}
+                onClick={() => void notificacaoDeTeste().then((ok) => (ok ? toast.success('Notificação enviada. Confira na barra do celular.') : toast.error('Permita as notificações do Deméter App nas configurações do celular.')))}
                 className="flex w-full cursor-pointer items-center gap-2 py-3 text-sm font-semibold"
               >
                 <BellRing className="size-4 text-brand-700" aria-hidden />

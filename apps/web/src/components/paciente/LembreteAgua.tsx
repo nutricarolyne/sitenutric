@@ -18,7 +18,7 @@ export function LembreteAguaPanel() {
     return (
       <Panel>
         <PanelTitle icon={BellRing} title="Lembrete para beber água" />
-        <p className="text-sm text-muted">Os lembretes chegam como notificação no celular. Instale o app Nutri Carol para usar.</p>
+        <p className="text-sm text-muted">Os lembretes chegam como notificação no celular. Instale o Deméter App para usar.</p>
       </Panel>
     )
   }
@@ -36,7 +36,7 @@ export function LembreteAguaPanel() {
         const desligado = { ...proxima, ligado: false }
         setConfig(desligado)
         await salvarLembreteAgua(desligado)
-        toast.error('Permita as notificações do Nutri Carol nas configurações do celular para receber os lembretes.')
+        toast.error('Permita as notificações do Deméter App nas configurações do celular para receber os lembretes.')
         return
       }
       setConfig(proxima)

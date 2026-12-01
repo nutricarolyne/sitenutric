@@ -5,6 +5,7 @@ import { Check, FileText, Leaf, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAppData } from '../../data/store'
+import { noApp } from '../../lib/nativo'
 import { PlanDocument } from '../plans/PlanDocument'
 import { buttonClass } from '../ui/Button'
 import { Modal } from '../ui/Modal'
@@ -67,7 +68,8 @@ export function PlanoScreen({ patient, profile, diet }: PatientScreenProps) {
       {full ? (
         <Panel className="md:p-8">
           <div className="mb-4 flex justify-end">
-            <Link to={`/impressao/plano/${diet.id}`} target="_blank" className={buttonClass('secondary')}>
+            {/* No app, abre na mesma tela (sem abas); no navegador, numa aba nova. */}
+            <Link to={`/impressao/plano/${diet.id}`} target={noApp ? undefined : '_blank'} className={buttonClass('secondary')}>
               <Printer className="size-4" aria-hidden />
               Imprimir ou PDF
             </Link>

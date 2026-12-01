@@ -4,7 +4,7 @@ O app Android usa o **Capacitor**: ele empacota as mesmas telas do site (`apps/w
 
 | Arquivo | O que é |
 |---|---|
-| `capacitor.config.ts` | Nome do app (**Nutri Carol**), identificador (`br.com.nutricarol.app`) e a pasta das telas (`../web/dist`). |
+| `capacitor.config.ts` | Nome do app (**Deméter App**), identificador (`br.com.nutricarol.app`) e a pasta das telas (`../web/dist`). |
 | `android/` | Projeto Android gerado pelo Capacitor, com os ícones e a tela de abertura com o logo da Carolyne. |
 | `ferramentas/gerar-apk.cmd` | Gera o APK de teste e instala no celular virtual. |
 
@@ -15,7 +15,7 @@ O app Android usa o **Capacitor**: ele empacota as mesmas telas do site (`apps/w
    - instala as bibliotecas (`npm install`) e faz o build do site;
    - copia as telas para o app (`cap sync`) e gera o APK com o Gradle (a primeira vez baixa uns 500 MB e leva alguns minutos);
    - liga o emulador, se não estiver ligado, instala e abre o app.
-3. O APK fica em `apps/celular/Nutri-Carol-teste.apk`. Dá para mandar para um celular Android e instalar (o Android pede para permitir apps desta origem).
+3. O APK fica em `apps/celular/Demeter-App-teste.apk`. Dá para mandar para um celular Android e instalar (o Android pede para permitir apps desta origem).
 
 O app usa o banco de verdade se `apps/web/.env.local` tiver `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. Sem eles, abre no modo de teste.
 
@@ -37,12 +37,13 @@ O workflow **App Android (teste)** (`.github/workflows/app-android.yml`) gera o 
 - Tocar na notificação abre a tela certa (Água ou Consultas).
 - **Push enviado pelo servidor** (ex.: a Carolyne publica uma dieta e a paciente recebe na hora) precisa de um projeto no Firebase (gratuito) e do arquivo `google-services.json`. Quando existir, entra o plugin `@capacitor/push-notifications` e uma função no Supabase para enviar.
 
-## O que ainda falta para as lojas
+## Lojas: decidido não publicar (01/12/2026)
 
-- **Identificador:** `br.com.nutricarol.app` foi escolhido para os testes. Depois de publicar na Google Play ele não muda mais: confirmar antes.
-- **Google Play:** conta de desenvolvedor (US$ 25, uma vez), chave de assinatura do app (fica fora do GitHub) e a ficha da loja.
-- **iPhone:** precisa de um Mac com Xcode e da conta Apple Developer (US$ 99 por ano). Até lá, no iPhone a paciente usa o site instalado pela tela de início.
-- **Testar no app:** imprimir/PDF da dieta (o Android não tem impressão dentro do app) e os links de WhatsApp.
+O app **não vai para a Google Play nem para a App Store**. No Android, a paciente instala o APK pela página **Baixe o app** (`/app/android`); no iPhone, usa o site instalado pela tela de início. Ambos aparecem no celular como **Deméter App**.
+
+- O identificador continua `br.com.nutricarol.app` (invisível para as pacientes).
+- Como não está em loja, o app pode continuar se atualizando pelo GitHub (Releases) e não precisa de login com Apple.
+- Se um dia for para as lojas: conta Google Play (US$ 25, uma vez) e Apple Developer (US$ 99 por ano), exclusão de conta dentro do app, tirar a atualização pelo GitHub, pacote AAB e versão iOS.
 
 ## Como funciona hoje (base pronta)
 

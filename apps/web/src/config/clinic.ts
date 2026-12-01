@@ -4,4 +4,6 @@ export const clinic = {
   professionalName: 'Carolyne',
   fullName: 'Carolyne Pereira',
   crn: 'CRN9 30224',
+  /** Nome do app da paciente (app Android e site instalado pela tela de início). Igual em capacitor.config.ts e no manifest. */
+  appName: 'Deméter App',
 }

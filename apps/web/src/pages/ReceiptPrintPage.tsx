@@ -1,3 +1,4 @@
+import { imprimir } from '../lib/imprimir'
 import { formatLongDate, formatShortDate } from '@nutri/nucleo/dates'
 import { Printer } from 'lucide-react'
 import { useParams } from 'react-router'
@@ -23,7 +24,7 @@ export function ReceiptPrintPage() {
   return (
     <div className="mx-auto max-w-2xl bg-white p-10 text-[#33262a] print:p-0">
       <div className="mb-6 flex justify-end print:hidden">
-        <Button onClick={() => window.print()}>
+        <Button onClick={() => imprimir()}>
           <Printer className="size-4" aria-hidden />
           Imprimir ou salvar PDF
         </Button>

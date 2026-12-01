@@ -63,23 +63,23 @@ jobs:
           chmod +x gradlew
           if [ -n "$ANDROID_KEYSTORE_FILE" ]; then
             ./gradlew assembleRelease --console=plain
-            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Nutri-Carol-teste.apk"
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Demeter-App-teste.apk"
           else
             ./gradlew assembleDebug --console=plain
-            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/Nutri-Carol-teste.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/Demeter-App-teste.apk"
           fi
-          sha256sum "$RUNNER_TEMP/Nutri-Carol-teste.apk" | cut -d' ' -f1 > "$RUNNER_TEMP/Nutri-Carol-teste.apk.sha256"
+          sha256sum "$RUNNER_TEMP/Demeter-App-teste.apk" | cut -d' ' -f1 > "$RUNNER_TEMP/Demeter-App-teste.apk.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: Nutri-Carol-teste
-          path: ${{ runner.temp }}/Nutri-Carol-teste.apk*
+          name: Demeter-App-teste
+          path: ${{ runner.temp }}/Demeter-App-teste.apk*
       - name: Publicar em Releases (canal de teste)
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "app-teste-${{ github.run_number }}" \
-            "$RUNNER_TEMP/Nutri-Carol-teste.apk" "$RUNNER_TEMP/Nutri-Carol-teste.apk.sha256" \
+            "$RUNNER_TEMP/Demeter-App-teste.apk" "$RUNNER_TEMP/Demeter-App-teste.apk.sha256" \
             --prerelease --target "${{ github.sha }}" \
-            --title "Nutri Carol ${{ env.APP_VERSION_NAME }}" \
+            --title "Deméter App ${{ env.APP_VERSION_NAME }}" \
             --notes "Versão de teste gerada a partir de ${{ github.sha }}. $(git log -1 --pretty=%s)"
