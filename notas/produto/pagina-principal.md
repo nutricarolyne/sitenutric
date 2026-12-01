@@ -30,9 +30,18 @@ A página mostra os depoimentos enviados pelo responsável pelo projeto, com o t
 
 Com a chave da Places API (New) em `.env.local`, a seção passa a mostrar as avaliações ao vivo, com texto original, nome e foto, seguindo as regras do Google: autor, link para o Google Maps, atribuição e aviso de ordenação. Sem chave, ou se a consulta falhar, volta ao conteúdo acima.
 
-- A rota `/api/avaliacoes` roda no servidor do Vite e precisa ir para o servidor próprio na publicação.
+- No site publicado, quem consulta é a função `avaliacoes` do Supabase, com a chave no segredo `GOOGLE_PLACES_API_KEY`. No computador, continua a rota `/api/avaliacoes` do Vite.
 - Custo informado pelo Google em 02/11/2026: 1.000 consultas grátis por mês e US$ 25 por 1.000 depois disso. Cada visita à página faz uma consulta, sem cache.
-- A quantidade de avaliações por resposta é definida pelo Google. Falta conferir na primeira consulta real se as 5 aparecem.
+- Primeira consulta real em 30/11/2026: 5 avaliações, nota 5,0, lugar "Nutricionista Carolyne Pereira" no Google Maps.
+
+### Google Cloud (configurado em 30/11/2026)
+
+- Conta Google da Carolyne, projeto "Avaliacoes do Google" (`civic-beaker-516400-c8`), só com a Places API (New).
+- Chave "Avaliacoes do site (Supabase)", restrita à Places API (New). Sem restrição de site ou IP, porque quem chama é o servidor do Supabase.
+- Faturamento: "Minha conta de faturamento", em teste grátis de 90 dias (até cerca de 28/02/2027), com crédito. No teste não há cobrança; quando ele acaba sem upgrade, a API para e a página volta aos depoimentos fixos.
+- Alerta "Alerta de gasto do site": R$ 5 por mês, e-mail em 50%, 90% e 100%, contando o custo antes dos créditos.
+- **Se fizer upgrade para conta paga:** em Cotas, baixar "GetPlaceRequest per day" para 30 (cerca de 900 por mês, dentro das 1.000 grátis). No teste grátis o Google não deixa editar a cota. O limite de gastos que pausa o serviço não vale para a Places API.
+- Não ligar este faturamento ao projeto do Gemini: com faturamento, o Gemini sai do plano grátis.
 
 Sem a API, os textos completos não foram copiados do Google nem do site. Para incluir mais depoimentos, cole os textos em `testimonials`, em `apps/web/src/config/site.ts`, ou envie-os na conversa.
 
