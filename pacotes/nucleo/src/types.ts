@@ -142,6 +142,8 @@ export interface Account {
   shortName?: string
   phone?: string
   crn?: string
+  /** Só com o servidor: false quando a conta (criada pelo Google ou pela Apple) ainda não aceitou os termos. */
+  termsAccepted?: boolean
 }
 
 /** Regras do site que o admin pode mudar. */

@@ -1,35 +1,17 @@
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { toast } from 'sonner'
 import { AuthShell } from '../components/auth/AuthShell'
-import { GoogleIcon } from '../components/landing/ReviewCard'
+import { SocialLogin } from '../components/auth/SocialLogin'
 import { Button } from '../components/ui/Button'
 import { Field, inputClass } from '../components/ui/Field'
 import { contact } from '../config/site'
 import { homeFor, useAuth } from '../data/auth'
+import { conectado, erroDoLoginSocial } from '../data/nuvem'
 import { asset } from '../lib/asset'
 
 const helpLink = whatsappLink(contact.phone, 'Olá, Carolyne! Estou com problemas para acessar a minha conta.')
-
-function AppleIcon({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
-      <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-    </svg>
-  )
-}
-
-/** Ainda sem função: a entrada pelo Google e pela Apple depende do servidor. */
-function SocialButton({ provider, icon }: { provider: string; icon: ReactNode }) {
-  return (
-    <Button variant="secondary" className="w-full" onClick={() => toast.info(`Entrar com ${provider} estará disponível em breve.`)}>
-      {icon}
-      Entrar com {provider}
-    </Button>
-  )
-}
 
 /** Campo de senha com o botão de mostrar e ocultar. */
 export function PasswordInput({ name, autoComplete, onChange }: { name: string; autoComplete: string; onChange?: () => void }) {
@@ -52,7 +34,8 @@ export function PasswordInput({ name, autoComplete, onChange }: { name: string; 
 export function LoginPage() {
   const { account, login } = useAuth()
   const location = useLocation()
-  const [error, setError] = useState('')
+  // Na volta do Google/Apple com erro (cadastro fechado, login cancelado), o aviso aparece aqui.
+  const [error, setError] = useState(() => (conectado ? (erroDoLoginSocial() ?? '') : ''))
   const [busy, setBusy] = useState(false)
 
   // Volta ao endereço pedido antes do login, se ele for permitido para esta conta.
@@ -114,9 +97,8 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <div className="mt-3 grid gap-3">
-        <SocialButton provider="Google" icon={<GoogleIcon className="size-4" />} />
-        <SocialButton provider="Apple" icon={<AppleIcon className="size-4" />} />
+      <div className="mt-3">
+        <SocialLogin />
       </div>
 
       <p className="mt-5 border-t border-line pt-4 text-center text-sm">

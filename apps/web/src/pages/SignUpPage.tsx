@@ -3,12 +3,14 @@ import { MailCheck, UserPlus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { AuthShell } from '../components/auth/AuthShell'
+import { SocialLogin } from '../components/auth/SocialLogin'
+import { TermsModal } from '../components/auth/TermsModal'
 import { Button } from '../components/ui/Button'
 import { Field, inputClass } from '../components/ui/Field'
-import { Modal } from '../components/ui/Modal'
 import { homeFor, useAuth } from '../data/auth'
 import { cadastrar, conectado } from '../data/nuvem'
 import { useAppData } from '../data/store'
+import { noApp } from '../lib/nativo'
 import { PasswordInput } from './LoginPage'
 
 const MIN_PASSWORD = 8
@@ -108,6 +110,13 @@ export function SignUpPage() {
           </Link>
         </div>
       ) : (
+      <>
+      {conectado && !noApp && (
+        <div className="mt-5">
+          <SocialLogin verbo="Criar conta" />
+          <p className="mt-4 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">ou com e-mail</p>
+        </div>
+      )}
       <form onSubmit={handleSubmit} onChange={clearErrors} className="mt-5 grid gap-4">
         <Field label="Nome completo">
           <input name="name" required autoComplete="name" autoFocus className={inputClass} />
@@ -166,18 +175,10 @@ export function SignUpPage() {
           {busy ? 'Criando…' : 'Criar conta'}
         </Button>
       </form>
+      </>
       )}
 
-      <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="Termos e condições">
-        {/* O texto definitivo depende da Carolyne e de revisão jurídica. */}
-        <div className="grid gap-3 text-sm text-muted">
-          <p>O texto dos termos e condições ainda será definido.</p>
-          {!conectado && <p>Enquanto o site estiver em modo de teste, use apenas dados fictícios.</p>}
-        </div>
-        <Button className="mt-5 w-full" onClick={() => setTermsOpen(false)}>
-          Entendi
-        </Button>
-      </Modal>
+      <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
     </AuthShell>
   )
 }
