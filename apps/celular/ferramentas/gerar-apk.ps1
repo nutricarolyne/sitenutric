@@ -7,7 +7,7 @@ $Celular = Resolve-Path (Join-Path $PSScriptRoot '..')
 $Projeto = Resolve-Path (Join-Path $Celular '..\..')
 $Android = Join-Path $Celular 'android'
 $Apk = Join-Path $Android 'app\build\outputs\apk\debug\app-debug.apk'
-$Saida = Join-Path $Celular 'Nutri-Carol-teste.apk'
+$Saida = Join-Path $Celular 'Demeter-App-teste.apk'
 $Pacote = 'br.com.nutricarol.app'
 
 function Falhou($texto) { Write-Host ''; Write-Host "  XX  $texto" -ForegroundColor Red; Pausar; exit 1 }
@@ -68,6 +68,6 @@ if ($LASTEXITCODE -ne 0) { Falhou 'Não deu para instalar no celular virtual.' }
 Ok 'App instalado e aberto no celular virtual'
 
 Write-Host ''
-Write-Host 'Para testar num celular de verdade: copie o arquivo Nutri-Carol-teste.apk para o celular e abra.' -ForegroundColor Magenta
+Write-Host 'Para testar num celular de verdade: copie o arquivo Demeter-App-teste.apk para o celular e abra.' -ForegroundColor Magenta
 Write-Host '(O Android pede para permitir a instalação de apps desta origem.)'
 Pausar

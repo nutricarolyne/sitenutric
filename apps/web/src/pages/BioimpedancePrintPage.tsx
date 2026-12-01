@@ -1,3 +1,4 @@
+import { imprimir } from '../lib/imprimir'
 import { formatShortDate } from '@nutri/nucleo/dates'
 import { Printer } from 'lucide-react'
 import { useParams } from 'react-router'
@@ -22,7 +23,7 @@ export function BioimpedancePrintPage() {
   return (
     <div className="mx-auto min-h-dvh max-w-2xl bg-surface p-6 md:p-10 print:p-0">
       <div className="mb-6 flex justify-end print:hidden">
-        <Button onClick={() => window.print()}>
+        <Button onClick={() => imprimir()}>
           <Printer className="size-4" aria-hidden />
           Imprimir ou salvar PDF
         </Button>

@@ -5,7 +5,7 @@ import { contact } from '../config/site'
 // Política de privacidade (rascunho de 30/11/2026, a revisar pela Carolyne e, se possível, por advogado).
 // Descreve só o que o site faz de fato. Ao mudar serviços ou dados coletados, atualizar aqui e a data.
 export const PRIVACY_PATH = '/privacidade'
-const ATUALIZADA_EM = '30 de novembro de 2026'
+const ATUALIZADA_EM = '1º de dezembro de 2026'
 
 export function PrivacyPage() {
   return (
@@ -36,8 +36,35 @@ export function PrivacyPage() {
               <strong>Diário alimentar e mensagens:</strong> os registros, as fotos das refeições e as mensagens que você envia pela área da paciente.
             </li>
             <li>
-              <strong>No seu navegador:</strong> a sessão de login e preferências, como o tema claro ou escuro. O site não usa cookies de publicidade nem
-              ferramentas de rastreamento.
+              <strong>No seu celular ou navegador:</strong> a sessão de login e preferências, como o tema claro ou escuro. O site não usa cookies de
+              publicidade nem ferramentas de rastreamento.
+            </li>
+          </ul>
+        </LegalSection>
+
+        <LegalSection title="O app Deméter App no celular">
+          <p>O Deméter App (o app Android e o site instalado pela tela de início) usa as mesmas contas e os mesmos dados do site. Além disso:</p>
+          <ul>
+            <li>
+              <strong>Lembretes de beber água:</strong> os horários e a quantidade que você escolhe ficam guardados só no seu celular. As notificações são
+              criadas pelo próprio aparelho, todos os dias, mesmo sem internet. O botão "Já bebi" registra a água no seu diário, como se você registrasse
+              pelo app.
+            </li>
+            <li>
+              <strong>Aviso de consulta:</strong> um dia antes e uma hora antes de cada consulta marcada, com o horário e se é presencial ou online. O aviso é
+              montado no celular a partir das suas consultas; nenhum serviço de notificações de terceiros recebe esses dados.
+            </li>
+            <li>
+              As notificações aparecem na tela do celular e podem ser vistas por quem estiver com ele. Você pode tirar os horários na aba Água ou desligar as
+              notificações nas configurações do celular a qualquer momento.
+            </li>
+            <li>
+              <strong>Uso sem internet:</strong> o site instalado guarda uma cópia das páginas (não dos seus dados) no celular para abrir mais rápido e sem
+              conexão. Uma foto que você compartilha com o app pelo celular fica guardada nele até ser usada no diário. Ao sair da conta, a sessão é apagada
+              do aparelho.
+            </li>
+            <li>
+              <strong>Atualizações do app Android:</strong> o app consulta o GitHub para saber se existe versão nova. Essa consulta não envia dados pessoais.
             </li>
           </ul>
         </LegalSection>
@@ -68,7 +95,7 @@ export function PrivacyPage() {
               gratuito do Gemini o conteúdo enviado pode ser usado pelo Google para melhorar os produtos dele. Por isso, não fotografe pessoas nem documentos.
             </li>
             <li>
-              <strong>GitHub:</strong> hospedagem das páginas do site.
+              <strong>GitHub:</strong> hospedagem das páginas do site e do arquivo de instalação do app Android.
             </li>
           </ul>
           <p>Também podemos compartilhar dados quando a lei ou uma autoridade exigir.</p>

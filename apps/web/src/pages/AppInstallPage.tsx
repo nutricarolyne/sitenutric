@@ -168,11 +168,13 @@ export function AppInstallPage() {
             <div className="flex items-center gap-3">
               <img src={asset('/icones/icone-192.png')} alt="" className="size-14 rounded-2xl shadow-card" />
               <div>
-                <p className="font-bold">{clinic.fullName}</p>
-                <p className="text-sm text-muted">App da paciente · grátis</p>
+                <p className="font-bold">{clinic.appName}</p>
+                <p className="text-sm text-muted">App da paciente de {clinic.fullName} · grátis</p>
               </div>
             </div>
-            <h1 className="mt-6 font-display text-4xl font-medium tracking-tight text-brand-900 md:text-5xl">Baixe o app no seu {label}</h1>
+            <h1 className="mt-6 font-display text-4xl font-medium tracking-tight text-brand-900 md:text-5xl">
+              Baixe o {clinic.appName} no seu {label}
+            </h1>
             <p className="mt-3 max-w-xl text-lg text-muted">Instale direto pelo {browser}, em menos de um minuto. Ocupa pouco espaço e abre como qualquer outro aplicativo.</p>
 
             <div className="mt-6">
@@ -201,7 +203,7 @@ export function AppInstallPage() {
 
             <p className="mt-4 flex items-start gap-2 text-xs text-muted">
               <Wifi className="mt-px size-3.5 shrink-0" aria-hidden />
-              O app ainda não está na Google Play nem na App Store (os selos das lojas aparecem aqui quando estiver publicado). A instalação é feita por esta página. Para entrar, use o acesso que a {clinic.professionalName} te enviou ou crie sua conta.
+              O {clinic.appName} não fica na Google Play nem na App Store: a instalação é feita por esta página. Para entrar, use o acesso que a {clinic.professionalName} te enviou ou crie sua conta.
             </p>
           </div>
 

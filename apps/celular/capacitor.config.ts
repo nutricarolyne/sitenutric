@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 // O identificador (appId) não muda depois de publicar na Google Play: decidir antes de publicar.
 const config: CapacitorConfig = {
   appId: 'br.com.nutricarol.app',
-  appName: 'Nutri Carol',
+  appName: 'Deméter App',
   webDir: '../web/dist',
   server: {
     // As telas rodam em https://localhost dentro do app.
