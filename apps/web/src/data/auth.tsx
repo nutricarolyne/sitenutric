@@ -1,6 +1,7 @@
 import type { Account } from '@nutri/nucleo/types'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
+import { FinishSignUpModal } from '../components/auth/FinishSignUpModal'
 import * as servidor from './nuvem'
 import { conectado } from './nuvem'
 import { onOtherTabChange, readItem, removeItem, writeItem } from './storage'
@@ -13,9 +14,8 @@ const SESSION_KEY = 'painel-carolyne-sessao'
 /** Depois disso, a pessoa precisa entrar de novo. */
 const SESSION_HOURS = 12
 export const WAITING_PATH = '/aguardando-aprovacao'
-/** Primeiro acesso de quem criou a conta pelo Google ou pela Apple: aceitar os termos antes de usar a área. */
-export const TERMS_PATH = '/aceitar-termos'
-export const needsTerms = (account: Account) => account.role === 'paciente' && account.termsAccepted === false
+/** Primeiro acesso de quem criou a conta pelo Google: finalizar o cadastro (janela por cima da área). */
+export const needsSignUpFinish = (account: Account) => account.role === 'paciente' && account.termsAccepted === false
 
 interface Auth {
   account: Account | null
@@ -143,19 +143,23 @@ export function useAuth() {
 
 export function homeFor(account: Account) {
   if (account.status === 'pendente') return WAITING_PATH
-  if (needsTerms(account)) return TERMS_PATH
   if (account.role === 'admin') return '/admin'
   return account.role === 'nutricionista' ? '/painel' : '/minha-area'
 }
 
 /** Sem login vai para a entrada; com a conta errada ou ainda em aprovação volta para a própria área. */
 export function RequireRole({ role }: { role?: Account['role'] }) {
-  const { account, ready } = useAuth()
+  const { account, ready, logout } = useAuth()
   const location = useLocation()
   if (!ready) return <Loading />
   if (!account) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-  if (account.status === 'pendente' || needsTerms(account) || (role && account.role !== role)) return <Navigate to={homeFor(account)} replace />
-  return <Outlet />
+  if (account.status === 'pendente' || (role && account.role !== role)) return <Navigate to={homeFor(account)} replace />
+  return (
+    <>
+      <Outlet />
+      {needsSignUpFinish(account) && <FinishSignUpModal account={account} onLogout={logout} />}
+    </>
+  )
 }
 
 /** Enquanto a sessão e os dados chegam do servidor. */

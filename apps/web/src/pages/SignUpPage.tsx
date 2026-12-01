@@ -4,7 +4,6 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { AuthShell } from '../components/auth/AuthShell'
 import { SocialLogin } from '../components/auth/SocialLogin'
-import { TermsModal } from '../components/auth/TermsModal'
 import { Button } from '../components/ui/Button'
 import { Field, inputClass } from '../components/ui/Field'
 import { homeFor, useAuth } from '../data/auth'
@@ -25,7 +24,6 @@ export function SignUpPage() {
   const { account, startSession } = useAuth()
   const { createAccount, settings } = useAppData()
   const [cpf, setCpf] = useState('')
-  const [termsOpen, setTermsOpen] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmEmail, setConfirmEmail] = useState('')
@@ -153,9 +151,13 @@ export function SignUpPage() {
           <input type="checkbox" name="terms" required className="mt-0.5 size-4.5 shrink-0 cursor-pointer accent-fill" />
           <span>
             Li e concordo com os{' '}
-            <button type="button" onClick={() => setTermsOpen(true)} className="cursor-pointer font-semibold text-brand-700 underline">
+            <Link to="/termos" target="_blank" className="font-semibold text-brand-700 underline">
               termos e condições
-            </button>
+            </Link>{' '}
+            e a{' '}
+            <Link to="/privacidade" target="_blank" className="font-semibold text-brand-700 underline">
+              política de privacidade
+            </Link>
           </span>
         </label>
 
@@ -177,8 +179,6 @@ export function SignUpPage() {
       </form>
       </>
       )}
-
-      <TermsModal open={termsOpen} onClose={() => setTermsOpen(false)} />
     </AuthShell>
   )
 }

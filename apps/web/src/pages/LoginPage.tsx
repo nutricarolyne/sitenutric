@@ -34,11 +34,11 @@ export function PasswordInput({ name, autoComplete, onChange }: { name: string; 
 export function LoginPage() {
   const { account, login } = useAuth()
   const location = useLocation()
-  // Na volta do Google/Apple com erro (cadastro fechado, login cancelado), o aviso aparece aqui.
+  // Na volta do Google com erro (cadastro fechado, login cancelado), o aviso aparece aqui.
   const [error, setError] = useState(() => (conectado ? (erroDoLoginSocial() ?? '') : ''))
   const [busy, setBusy] = useState(false)
 
-  // Dentro da janela flutuante do Google/Apple: o site, atrás, já recebeu o login; esta janela fecha sozinha.
+  // Dentro da janela flutuante do Google: o site, atrás, já recebeu o login; esta janela fecha sozinha.
   if (account && naJanelaDeLogin()) {
     return (
       <AuthShell title="Pronto!" backTo="/">

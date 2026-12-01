@@ -510,23 +510,18 @@ export async function cadastrar(c: Cadastro): Promise<'entrou' | 'confirmar' | {
   return data.session ? 'entrou' : 'confirmar'
 }
 
-export type Provedor = 'google' | 'apple'
-
-/** Provedores já ligados em Supabase → Authentication → Sign In / Providers. */
-export const PROVEDORES_LIGADOS: Record<Provedor, boolean> = { google: true, apple: false }
-
-/** Nome da janela do Google/Apple e do canal que ela usa para avisar o site. */
+/** Nome da janela do Google e do canal que ela usa para avisar o site. */
 const JANELA_LOGIN = 'login-social'
 /** Marca, no endereço de volta, que o login aconteceu na janela flutuante. */
 export const PARAMETRO_JANELA = 'janela'
 
 /**
- * Abre o login do Google ou da Apple numa janela flutuante, com o site aberto atrás.
+ * Abre o login do Google numa janela flutuante, com o site aberto atrás.
  * A sessão chega ao site sozinha (o Supabase sincroniza as abas) e a janela fecha.
  * Se o navegador bloquear a janela, o login abre na própria página e volta para /login.
- * E-mail já cadastrado: o Supabase liga o Google/Apple à conta que existe. E-mail novo: cria a conta (termos no primeiro acesso).
+ * E-mail já cadastrado: o Supabase liga o Google à conta que existe. E-mail novo: cria a conta (termos no primeiro acesso).
  */
-export async function entrarCom(provedor: Provedor) {
+export async function entrarComGoogle() {
   const largura = 480
   const altura = 640
   const left = Math.round(window.screenX + (window.outerWidth - largura) / 2)
@@ -534,7 +529,7 @@ export async function entrarCom(provedor: Provedor) {
   // Aberta já no clique: depois de esperar o servidor, o navegador bloquearia a janela.
   const janela = window.open('', JANELA_LOGIN, `popup,width=${largura},height=${altura},left=${left},top=${top}`)
   const { data, error } = await nuvem!.auth.signInWithOAuth({
-    provider: provedor,
+    provider: 'google',
     options: { redirectTo: linkDoSite(janela ? `login?${PARAMETRO_JANELA}=1` : 'login'), skipBrowserRedirect: Boolean(janela) },
   })
   if (error || !data.url) {
@@ -545,7 +540,7 @@ export async function entrarCom(provedor: Provedor) {
   return null
 }
 
-/** O site ouve a janela do Google/Apple: ela avisa quando deu erro (o login em si chega pela sessão). */
+/** O site ouve a janela do Google: ela avisa quando deu erro (o login em si chega pela sessão). */
 export function ouvirJanelaDeLogin(aoErrar: (erro: string) => void) {
   if (typeof BroadcastChannel === 'undefined') return () => undefined
   const canal = new BroadcastChannel(JANELA_LOGIN)
@@ -555,10 +550,10 @@ export function ouvirJanelaDeLogin(aoErrar: (erro: string) => void) {
   return () => canal.close()
 }
 
-/** true dentro da janela flutuante, depois da volta do Google/Apple. */
+/** true dentro da janela flutuante, depois da volta do Google. */
 export const naJanelaDeLogin = () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has(PARAMETRO_JANELA)
 
-/** Erro que o Supabase devolve na volta do Google/Apple (na busca ou no # do endereço), ou null. */
+/** Erro que o Supabase devolve na volta do Google (na busca ou no # do endereço), ou null. */
 export function erroDoLoginSocial(): string | null {
   const busca = new URLSearchParams(window.location.search)
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
@@ -570,8 +565,9 @@ export function erroDoLoginSocial(): string | null {
   return 'Não foi possível entrar. Tente de novo ou use o seu e-mail e senha.'
 }
 
-/** Registra o aceite dos termos (primeiro acesso de quem criou a conta pelo Google ou pela Apple). */
-export const aceitarTermos = (novidades: boolean) => rpc('aceitar_termos', { p_versao: TERMOS_VERSAO, p_novidades: novidades })
+/** Finaliza o cadastro de quem entrou pelo Google: dados da ficha e aceite dos termos. */
+export const finalizarCadastro = (c: { name: string; cpf: string; phone: string; novidades: boolean }) =>
+  rpc('finalizar_cadastro', { p_nome: c.name.trim(), p_cpf: c.cpf, p_telefone: c.phone.trim(), p_versao: TERMOS_VERSAO, p_novidades: c.novidades })
 
 /** Manda o e-mail com o link para criar uma senha nova. Sempre parece dar certo, para não revelar quem tem conta. */
 export async function enviarLinkDeSenha(email: string) {
@@ -684,7 +680,7 @@ export function ouvirMensagens(aoChegar: (mensagem: ChatMessage) => void, aoMuda
   return () => void nuvem!.removeChannel(canal)
 }
 
-// Dentro da janela flutuante do Google/Apple: quando a sessão chega (ou o login falha), avisa o site e fecha.
+// Dentro da janela flutuante do Google: quando a sessão chega (ou o login falha), avisa o site e fecha.
 if (nuvem && naJanelaDeLogin()) {
   const fechar = (erro: string | null) => {
     if (typeof BroadcastChannel !== 'undefined') {

@@ -4,8 +4,8 @@ import { noApp } from './lib/nativo'
 import { AdminLayout } from './components/admin/AdminLayout'
 import { AppLayout } from './components/layout/AppLayout'
 import { navItems } from './config/navigation'
-import { RequireRole, TERMS_PATH, WAITING_PATH } from './data/auth'
-import { AcceptTermsPage } from './pages/AcceptTermsPage'
+import { RequireRole, WAITING_PATH } from './data/auth'
+import { TERMS_PAGE_PATH, TermsPage } from './pages/TermsPage'
 import { PRIVACY_PATH, PrivacyPage } from './pages/PrivacyPage'
 import { BioimpedancePrintPage } from './pages/BioimpedancePrintPage'
 import { CalendarPage } from './pages/CalendarPage'
@@ -50,8 +50,10 @@ export function App() {
       <Route path="criar-conta" element={<SignUpPage />} />
       <Route path="app/:sistema?" element={<AppInstallPage />} />
       <Route path={WAITING_PATH.slice(1)} element={<WaitingApprovalPage />} />
-      <Route path={TERMS_PATH.slice(1)} element={<AcceptTermsPage />} />
+      <Route path={TERMS_PAGE_PATH.slice(1)} element={<TermsPage />} />
       <Route path={PRIVACY_PATH.slice(1)} element={<PrivacyPage />} />
+      {/* Endereço antigo do aceite dos termos (agora é a janela "Finalize seu cadastro", na área da paciente). */}
+      <Route path="aceitar-termos" element={<Navigate to="/minha-area" replace />} />
       <Route path="pre-cadastro" element={<PreRegistrationPage />} />
       <Route path="esqueci-senha" element={<ForgotPasswordPage />} />
       <Route path="nova-senha" element={<NewPasswordPage />} />
