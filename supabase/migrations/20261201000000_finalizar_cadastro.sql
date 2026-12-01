@@ -1,4 +1,4 @@
--- Finalizar cadastro (01/12/2026): quem entra pelo Google ou pela Apple completa nome, CPF e celular
+-- Finalizar cadastro (01/12/2026): quem entra pelo Google completa nome, CPF e celular
 -- e aceita os termos numa janela, no primeiro acesso. Substitui aceitar_termos no site.
 -- Na ficha de pré-cadastro, os dados são atualizados; numa ficha já em atendimento, só completa o que estiver vazio
 -- (o que a nutricionista registrou não é trocado pela paciente).

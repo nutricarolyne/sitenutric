@@ -1,5 +1,5 @@
 import { buscarAvaliacoes, iaDisponivel } from '../../lib/servicos'
-import { conectado, nuvem, PROVEDORES_LIGADOS, type Provedor } from '../../data/nuvem'
+import { conectado, nuvem } from '../../data/nuvem'
 import { isValidCpf } from '@nutri/nucleo/cpf'
 import { formatShortDate } from '@nutri/nucleo/dates'
 import { matchFoods } from '@nutri/nucleo/foodSearch'
@@ -112,8 +112,6 @@ async function checkServer(): Promise<Pick<Check, 'status' | 'detail'>> {
 
 async function runChecks(data: Data): Promise<Check[]> {
   const off = (detail: string) => ({ status: 'desligado' as const, detail })
-  const social = (provedor: Provedor, ligado: string, falta: string) =>
-    !conectado ? off('Só funciona com o site ligado ao Supabase. Hoje o botão só mostra um aviso.') : PROVEDORES_LIGADOS[provedor] ? { status: 'ok' as const, detail: ligado } : off(falta)
   const [google, ai, server] = await Promise.all([checkGoogleReviews(), checkAi(data.settings.mealAnalysis), checkServer()])
   return [
     { id: 'google', group: 'servicos', label: 'Avaliações do Google', ...google },
@@ -121,8 +119,14 @@ async function runChecks(data: Data): Promise<Check[]> {
     { id: 'internet', group: 'servicos', label: 'Conexão com a internet', ...(navigator.onLine ? { status: 'ok', detail: 'Conectado.' } : { status: 'erro', detail: 'Sem conexão. Avaliações e WhatsApp não abrem.' }) },
     { id: 'whatsapp', group: 'servicos', label: 'WhatsApp de contato', ...(whatsappLink(contact.phone, '') ? { status: 'ok', detail: `Botões abrem conversa com ${contact.phone}.` } : { status: 'atencao', detail: 'Telefone de contato ausente ou incompleto em src/config/site.ts.' }) },
     { id: 'servidor', group: 'servicos', label: 'Servidor e banco de dados', ...server },
-    { id: 'login-google', group: 'servicos', label: 'Entrar com Google', ...social('google', 'Ligado: cria a conta (com ficha de pré-cadastro e aceite dos termos no primeiro acesso) ou entra na conta que já tem o mesmo e-mail. Cliente OAuth no Google Cloud, projeto "Avaliacoes do Google".', 'Falta ligar o Google em Supabase → Authentication → Sign In / Providers (cliente OAuth grátis do Google Cloud).') },
-    { id: 'login-apple', group: 'servicos', label: 'Entrar com Apple', ...social('apple', 'Ligado: cria a conta ou entra na conta que já tem o mesmo e-mail.', 'Falta a conta Apple Developer (paga, anual) e ligar a Apple em Supabase → Authentication → Sign In / Providers. O botão já está pronto e hoje só mostra um aviso.') },
+    {
+      id: 'login-google',
+      group: 'servicos',
+      label: 'Entrar com Google',
+      ...(conectado
+        ? { status: 'ok' as const, detail: 'Ligado: cria a conta (com a janela de finalizar cadastro no primeiro acesso) ou entra na conta que já tem o mesmo e-mail. Cliente OAuth no Google Cloud, projeto "Avaliacoes do Google".' }
+        : off('Só funciona com o site ligado ao Supabase.')),
+    },
     {
       id: 'email',
       group: 'servicos',

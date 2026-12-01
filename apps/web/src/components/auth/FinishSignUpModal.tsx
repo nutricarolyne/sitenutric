@@ -10,7 +10,7 @@ import { Field, inputClass } from '../ui/Field'
 import { Modal } from '../ui/Modal'
 
 /**
- * Primeiro acesso de quem entrou pelo Google ou pela Apple: completa nome, CPF e celular (como no "Criar conta")
+ * Primeiro acesso de quem entrou pelo Google: completa nome, CPF e celular (como no "Criar conta")
  * e aceita os termos. A janela não fecha antes disso; dá para sair da conta.
  */
 export function FinishSignUpModal({ account, onLogout }: { account: Account; onLogout: () => void }) {

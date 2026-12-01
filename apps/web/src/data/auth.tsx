@@ -14,7 +14,7 @@ const SESSION_KEY = 'painel-carolyne-sessao'
 /** Depois disso, a pessoa precisa entrar de novo. */
 const SESSION_HOURS = 12
 export const WAITING_PATH = '/aguardando-aprovacao'
-/** Primeiro acesso de quem criou a conta pelo Google ou pela Apple: finalizar o cadastro (janela por cima da área). */
+/** Primeiro acesso de quem criou a conta pelo Google: finalizar o cadastro (janela por cima da área). */
 export const needsSignUpFinish = (account: Account) => account.role === 'paciente' && account.termsAccepted === false
 
 interface Auth {
