@@ -33,7 +33,7 @@ Com a chave da Places API (New) em `.env.local`, a seção passa a mostrar as av
 - No site publicado, quem consulta é a função `avaliacoes` do Supabase, com a chave no segredo `GOOGLE_PLACES_API_KEY`. No computador, continua a rota `/api/avaliacoes` do Vite.
 - Custo informado pelo Google em 02/11/2026: 1.000 consultas grátis por mês e US$ 25 por 1.000 depois disso. Cada visita à página faz uma consulta, sem cache.
 - Primeira consulta real em 30/11/2026: 5 avaliações, nota 5,0, lugar "Nutricionista Carolyne Pereira" no Google Maps.
-- A seção mostra até 6 cartões (foto, nome e texto de quem avaliou) e o botão "Ver todas as N avaliações no Google" com a nota. A Places API devolve no máximo 5 avaliações por consulta, escolhidas pelo Google; o 6º cartão só aparece com outra fonte, como a API do Perfil da Empresa no Google, que exige aprovação do Google.
+- A seção tem 6 cartões, 3 + 3 no computador: até 5 avaliações (foto, nome e texto de quem avaliou) e, por último, o cartão com a nota, o total e o botão "Ver as N avaliações" para o Google Maps. A Places API devolve no máximo 5 avaliações por consulta, escolhidas pelo Google; mostrar mais exigiria a API do Perfil da Empresa no Google, que precisa de aprovação do Google. Em 30/11/2026 o Google já contava 6 avaliações.
 
 ### Google Cloud (configurado em 30/11/2026)
 

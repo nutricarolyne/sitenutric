@@ -20,13 +20,23 @@ export function reviewsButtonLabel(count?: number) {
   return count === 1 ? 'Ver a avaliação no Google' : `Ver todas as ${count} avaliações no Google`
 }
 
-export function GoogleReviewsButton({ href, label = reviewsButtonLabel(), rating }: { href: string; label?: string; rating?: string }) {
+interface GoogleReviewsButtonProps {
+  href: string
+  label?: string
+  rating?: string
+  /** Dentro de um cartão: menos espaço nas laterais, numa linha só. */
+  compact?: boolean
+}
+
+export function GoogleReviewsButton({ href, label = reviewsButtonLabel(), rating, compact }: GoogleReviewsButtonProps) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex min-h-12 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full bg-surface px-6 py-2 text-sm font-semibold shadow-card transition-colors hover:bg-brand-50"
+      className={`inline-flex min-h-12 items-center justify-center rounded-full bg-surface text-sm font-semibold shadow-card transition-colors hover:bg-brand-50 ${
+        compact ? 'gap-2 px-4 whitespace-nowrap' : 'flex-wrap gap-x-2.5 gap-y-1 px-6 py-2'
+      }`}
     >
       <GoogleIcon className="size-5 shrink-0" />
       {label}
@@ -144,8 +154,43 @@ export function ReviewCard({ author, text, photo, rating = 5, when, authorUrl, r
   )
 }
 
-/** No máximo 6 cartões: 3 + 3 no computador e 2 + 2 + 2 no tablet. */
-export const MAX_REVIEWS = 6
+/**
+ * 6 cartões: 3 + 3 no computador e 2 + 2 + 2 no tablet. São até 5 avaliações (o máximo que o Google
+ * devolve) e, por último, o cartão com a nota, o total e o botão para ver todas.
+ */
+export const MAX_CARDS = 6
+export const MAX_REVIEWS = MAX_CARDS - 1
+
+interface ReviewsSummaryCardProps {
+  href: string
+  /** Nota já formatada, por exemplo "5,0". */
+  rating?: string
+  stars?: number
+  count?: number
+}
+
+export function ReviewsSummaryCard({ href, rating, stars = 5, count }: ReviewsSummaryCardProps) {
+  return (
+    <Card className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
+      <GoogleIcon className="size-8" />
+      {rating && <p className="font-display text-5xl font-medium lining-nums tabular-nums">{rating}</p>}
+      <Stars value={stars} className="size-5" />
+      {count !== undefined && (
+        <p className="text-sm text-muted">
+          {count} {count === 1 ? 'avaliação' : 'avaliações'} no Google Maps
+        </p>
+      )}
+      <div className="mt-2">
+        <GoogleReviewsButton
+          href={href}
+          label={count ? `Ver as ${count} ${count === 1 ? 'avaliação' : 'avaliações'}` : 'Ver no Google'}
+          rating={rating}
+          compact
+        />
+      </div>
+    </Card>
+  )
+}
 
 // Cada cartão ocupa 2 colunas: 2 por linha no tablet (4 colunas) e 3 no computador (6 colunas).
 // A última linha incompleta fica centralizada. As classes ficam escritas por inteiro para o Tailwind encontrar.
@@ -161,5 +206,7 @@ const centerLastRow: Record<number, string> = {
 // items-start: abrir um cartão não estica os vizinhos da mesma linha.
 export const reviewsGridClass = 'grid items-start gap-4 md:grid-cols-4 lg:grid-cols-6'
 export function reviewItemClass(total: number) {
-  return `flex md:col-span-2 ${centerLastRow[Math.min(total, MAX_REVIEWS)] ?? ''}`
+  return `flex md:col-span-2 ${centerLastRow[Math.min(total, MAX_CARDS)] ?? ''}`
 }
+/** O cartão da nota estica até a altura dos vizinhos da mesma linha. */
+export const summaryItemClass = 'self-stretch'

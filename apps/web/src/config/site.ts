@@ -41,7 +41,7 @@ export const careSteps = [
 /** Nota e temas da ficha dela no Google, conferidos em 02/11/2026. Atualizar à mão. */
 export const reviewsSummary = {
   rating: '5,0',
-  count: '5 avaliações',
+  count: 5,
 }
 
 /** Depoimentos autorizados pelas pacientes, com o texto exato. A foto fica em public/depoimentos e é opcional. */
