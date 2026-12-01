@@ -2,7 +2,7 @@ import type { GoogleReviewsData } from '@nutri/nucleo/googleReviews'
 import { formatNumber } from '@nutri/nucleo/text'
 import { buscarAvaliacoes } from '../../lib/servicos'
 import { useEffect, useState } from 'react'
-import { GoogleReviewsButton, ReviewCard, reviewItemClass, reviewsGridClass, Stars } from './ReviewCard'
+import { GoogleReviewsButton, MAX_REVIEWS, ReviewCard, reviewItemClass, reviewsButtonLabel, reviewsGridClass, Stars } from './ReviewCard'
 
 /** Avaliações ao vivo do Google. Devolve null enquanto não há chave ou se a consulta falhar. */
 export function useGoogleReviews() {
@@ -24,6 +24,7 @@ export function useGoogleReviews() {
 }
 
 export function GoogleReviews({ data, fallbackUrl }: { data: GoogleReviewsData; fallbackUrl: string }) {
+  const reviews = data.reviews.slice(0, MAX_REVIEWS)
   return (
     <>
       {data.rating !== undefined && (
@@ -39,8 +40,8 @@ export function GoogleReviews({ data, fallbackUrl }: { data: GoogleReviewsData; 
       )}
 
       <ul className={reviewsGridClass}>
-        {data.reviews.map((review) => (
-          <li key={`${review.author}-${review.relativeTime}`} className={reviewItemClass}>
+        {reviews.map((review) => (
+          <li key={`${review.author}-${review.relativeTime}`} className={reviewItemClass(reviews.length)}>
             <ReviewCard
               author={review.author}
               text={review.text}
@@ -56,7 +57,11 @@ export function GoogleReviews({ data, fallbackUrl }: { data: GoogleReviewsData; 
       </ul>
 
       <div className="mt-6 text-center">
-        <GoogleReviewsButton href={data.mapsUrl ?? fallbackUrl} label="Ver todas no Google Maps" />
+        <GoogleReviewsButton
+          href={data.mapsUrl ?? fallbackUrl}
+          label={reviewsButtonLabel(data.count)}
+          rating={data.rating !== undefined ? formatNumber(data.rating) : undefined}
+        />
       </div>
       <p className="mt-4 text-center text-xs text-muted">
         Avaliações do Google Maps, na ordem de relevância definida pelo Google. O Google não verifica as avaliações, mas remove conteúdo falso quando o identifica.

@@ -14,16 +14,29 @@ export function GoogleIcon({ className = '' }: { className?: string }) {
   )
 }
 
-export function GoogleReviewsButton({ href, label = 'Ver avaliações no Google' }: { href: string; label?: string }) {
+/** Texto do botão com o total, por exemplo "Ver todas as 5 avaliações no Google". */
+export function reviewsButtonLabel(count?: number) {
+  if (!count) return 'Ver avaliações no Google'
+  return count === 1 ? 'Ver a avaliação no Google' : `Ver todas as ${count} avaliações no Google`
+}
+
+export function GoogleReviewsButton({ href, label = reviewsButtonLabel(), rating }: { href: string; label?: string; rating?: string }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-surface px-6 text-sm font-semibold shadow-card transition-colors hover:bg-brand-50"
+      className="inline-flex min-h-12 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 rounded-full bg-surface px-6 py-2 text-sm font-semibold shadow-card transition-colors hover:bg-brand-50"
     >
       <GoogleIcon className="size-5 shrink-0" />
       {label}
+      {rating && (
+        <span className="flex items-center gap-1 border-l border-line pl-2.5 tabular-nums">
+          {rating}
+          <Star className="size-3.5 fill-current text-amber-500" aria-hidden />
+          <span className="sr-only">de 5</span>
+        </span>
+      )}
     </a>
   )
 }
@@ -131,7 +144,22 @@ export function ReviewCard({ author, text, photo, rating = 5, when, authorUrl, r
   )
 }
 
-// Com 5 cartões, a última linha fica centralizada: 3 + 2 no computador e 2 + 2 + 1 no tablet.
+/** No máximo 6 cartões: 3 + 3 no computador e 2 + 2 + 2 no tablet. */
+export const MAX_REVIEWS = 6
+
+// Cada cartão ocupa 2 colunas: 2 por linha no tablet (4 colunas) e 3 no computador (6 colunas).
+// A última linha incompleta fica centralizada. As classes ficam escritas por inteiro para o Tailwind encontrar.
+const centerLastRow: Record<number, string> = {
+  1: 'md:col-start-2 lg:col-start-3',
+  2: 'lg:first:col-start-2',
+  3: 'md:last:col-start-2 lg:last:col-start-auto',
+  4: 'lg:last:col-start-3',
+  5: 'md:last:col-start-2 lg:last:col-start-auto lg:nth-4:col-start-2',
+  6: '',
+}
+
 // items-start: abrir um cartão não estica os vizinhos da mesma linha.
 export const reviewsGridClass = 'grid items-start gap-4 md:grid-cols-4 lg:grid-cols-6'
-export const reviewItemClass = 'flex md:col-span-2 md:last:col-start-2 lg:last:col-start-auto lg:nth-4:col-start-2'
+export function reviewItemClass(total: number) {
+  return `flex md:col-span-2 ${centerLastRow[Math.min(total, MAX_REVIEWS)] ?? ''}`
+}
