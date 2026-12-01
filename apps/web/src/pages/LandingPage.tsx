@@ -383,6 +383,9 @@ export function LandingPage() {
           <Link to="/app" className="hover:text-ink hover:underline">
             Baixe o app
           </Link>
+          <Link to="/termos" className="hover:text-ink hover:underline">
+            Termos e condições
+          </Link>
           <Link to="/privacidade" className="hover:text-ink hover:underline">
             Política de privacidade
           </Link>

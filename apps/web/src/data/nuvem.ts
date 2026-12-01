@@ -570,8 +570,9 @@ export function erroDoLoginSocial(): string | null {
   return 'Não foi possível entrar. Tente de novo ou use o seu e-mail e senha.'
 }
 
-/** Registra o aceite dos termos (primeiro acesso de quem criou a conta pelo Google ou pela Apple). */
-export const aceitarTermos = (novidades: boolean) => rpc('aceitar_termos', { p_versao: TERMOS_VERSAO, p_novidades: novidades })
+/** Finaliza o cadastro de quem entrou pelo Google ou pela Apple: dados da ficha e aceite dos termos. */
+export const finalizarCadastro = (c: { name: string; cpf: string; phone: string; novidades: boolean }) =>
+  rpc('finalizar_cadastro', { p_nome: c.name.trim(), p_cpf: c.cpf, p_telefone: c.phone.trim(), p_versao: TERMOS_VERSAO, p_novidades: c.novidades })
 
 /** Manda o e-mail com o link para criar uma senha nova. Sempre parece dar certo, para não revelar quem tem conta. */
 export async function enviarLinkDeSenha(email: string) {

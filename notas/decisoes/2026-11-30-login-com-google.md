@@ -7,7 +7,8 @@
 - E-mail que já tem conta: o Supabase liga o Google à conta existente (vinculação automática por e-mail verificado). Vale igual para a Apple.
 - E-mail novo: o Supabase cria a conta; o gatilho `ao_criar_conta` (migração `20261130230000_login_social.sql`) pega o nome do Google e abre a ficha de pré-cadastro, como o "Criar conta" do site.
 - Se "Pacientes podem criar conta" estiver desligado, o gatilho recusa a conta nova e o login mostra o aviso de cadastros fechados.
-- No primeiro acesso, a conta sem aceite vai para `/aceitar-termos` (termos e novidades), pela função `aceitar_termos`. Vale para qualquer paciente sem aceite registrado.
+- No primeiro acesso, a conta sem aceite vê, por cima da área da paciente, a janela "Finalize seu cadastro" (`components/auth/FinishSignUpModal.tsx`): nome, CPF, celular, termos e novidades, salvos pela função `finalizar_cadastro` (migração `20261201000000_finalizar_cadastro.sql`). A janela não fecha antes de concluir; dá para sair da conta. Vale para qualquer paciente sem aceite registrado. Na ficha já em atendimento, só completa o que estiver vazio.
+- Termos e condições em `/termos` (`pages/TermsPage.tsx`) e privacidade em `/privacidade`, com links no rodapé, no "Criar conta" e na janela de finalizar cadastro.
 - Apple: botão pronto, desligado em `PROVEDORES_LIGADOS` (`data/nuvem.ts`) até existir a conta Apple Developer (paga) e o provedor no Supabase.
 
 ## Onde está configurado
@@ -18,6 +19,6 @@
   - A chave secreta do cliente só fica no Supabase (Authentication → Sign In / Providers → Google).
 - Escopos: só os básicos (e-mail, perfil). Sem logotipo na tela do Google, para não precisar de verificação.
 
-## Política de privacidade
+## Termos e política de privacidade
 
-`/privacidade` (`pages/PrivacyPage.tsx`) é um rascunho escrito a partir do que o site faz de fato. Falta a revisão da Carolyne (e, de preferência, de um advogado). Ao trocar serviços ou dados coletados, atualizar a página e a data.
+`/termos` (`pages/TermsPage.tsx`) e `/privacidade` (`pages/PrivacyPage.tsx`) são rascunhos escritos a partir do que o site faz de fato. Ao mudar os termos de forma importante, trocar `TERMOS_VERSAO` em `data/nuvem.ts`. Falta a revisão da Carolyne (e, de preferência, de um advogado). Ao trocar serviços ou dados coletados, atualizar a página e a data.
