@@ -70,7 +70,7 @@ export function LembreteAguaPanel() {
             aria-label="Lembrete para beber água"
             disabled={salvando}
             onClick={() => void salvar({ ...config, ligado: !config.ligado })}
-            className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors ${config.ligado ? 'bg-brand-700' : 'bg-line'}`}
+            className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors ${config.ligado ? 'bg-fill' : 'bg-line'}`}
           >
             <span className={`absolute top-1 left-1 size-5 rounded-full bg-white shadow transition-transform ${config.ligado ? 'translate-x-5' : ''}`} />
           </button>
@@ -103,7 +103,7 @@ export function LembreteAguaPanel() {
           Adicionar horário
         </button>
         {alterado && (
-          <button type="button" disabled={salvando} onClick={() => void salvar({ ...config, ligado: true })} className="inline-flex h-10 cursor-pointer items-center rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white disabled:opacity-60">
+          <button type="button" disabled={salvando} onClick={() => void salvar({ ...config, ligado: true })} className="inline-flex h-10 cursor-pointer items-center rounded-xl bg-fill px-4 text-sm font-semibold text-white disabled:opacity-60">
             {salvando ? 'Salvando…' : 'Salvar lembretes'}
           </button>
         )}

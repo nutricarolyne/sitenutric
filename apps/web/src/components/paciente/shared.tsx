@@ -96,3 +96,17 @@ export function MealIcon({ title, className = 'size-5' }: { title: string; class
 
 /** Primeira linha útil de um grupo do plano, para o resumo da refeição. */
 export const firstLine = (body: string) => body.split('\n').map((line) => line.trim()).find(Boolean) ?? ''
+
+/** Tela ou lista sem nada ainda: ícone, uma frase e, se houver, o que fazer. */
+export function Vazio({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center px-2 py-4 text-center">
+      <span className="flex size-14 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+        <Icon className="size-7" aria-hidden />
+      </span>
+      <p className="mt-3 font-bold">{title}</p>
+      {children && <p className="mt-1 max-w-xs text-sm text-muted">{children}</p>}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  )
+}
