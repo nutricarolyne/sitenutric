@@ -109,7 +109,8 @@ function fertilityRow(record: Rec): WomanPanelRow {
   const trying = record['mulher.fert.tentando']
   const months = parseNumber(record['mulher.fert.meses'])
   let state: { severity: Severity; result: string } = notEvaluated
-  if (wants || trying || months !== undefined) {
+  if (record['mulher.gestAtual.gestante'] === 'Sim') state = { severity: 'good', result: 'Gestação em curso' }
+  else if (wants || trying || months !== undefined) {
     if (wants === 'Não') state = { severity: 'good', result: 'Sem alertas relevantes' }
     else if (trying === 'Sim' && months !== undefined && months >= 12) state = { severity: 'critical', result: 'Merece investigação complementar' }
     else state = { severity: 'attention', result: 'Merece acompanhamento' }

@@ -3,6 +3,7 @@ import { womanPanel } from '@nutri/nucleo/rules'
 import type { Patient } from '@nutri/nucleo/types'
 import { Badge } from '../ui/Badge'
 import { SectionCard } from '../ui/Card'
+import { PainelDoMomento } from './Gestacao'
 import { RecordForm } from './RecordForm'
 import { severityTone } from './severity'
 
@@ -11,6 +12,7 @@ export function WomanTab({ patient }: { patient: Patient }) {
 
   return (
     <div className="grid gap-5">
+      <PainelDoMomento patient={patient} />
       <SectionCard title="Painel da saúde da mulher">
         <ul className="grid gap-2 px-3 md:grid-cols-2 md:px-4">
           {panel.map((row) => (

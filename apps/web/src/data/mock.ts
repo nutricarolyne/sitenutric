@@ -1,5 +1,5 @@
 import { newId } from '@nutri/nucleo/ids'
-import type { Appointment, AppointmentStatus, MealLog, MealPlan, Measurement, Patient, PatientLog, SectionTemplate } from '@nutri/nucleo/types'
+import type { Appointment, AppointmentStatus, FinanceEntry, Material, MealLog, MealPlan, Measurement, Patient, PatientLog, SectionTemplate } from '@nutri/nucleo/types'
 import { addDays, format, isBefore, parseISO, startOfDay, subMonths } from 'date-fns'
 import { DEFAULT_NUTRITIONIST_ID } from './accounts'
 import { baseSections, cloneSection, planIntro } from './planBase'
@@ -9,6 +9,7 @@ import { baseSections, cloneSection, planIntro } from './planBase'
 const ownerId = DEFAULT_NUTRITIONIST_ID
 
 const dateAgo = (months: number) => format(subMonths(new Date(), months), 'yyyy-MM-dd')
+const daysAgo = (days: number) => format(addDays(new Date(), -days), 'yyyy-MM-dd')
 
 function measurement(monthsAgo: number, values: Measurement['values']): Measurement {
   return { id: newId('m'), date: dateAgo(monthsAgo), values }
@@ -91,7 +92,14 @@ export const seedPatients = (): Patient[] => [
     email: 'beatriz.tavares@exemplo.com',
     heightCm: 170,
     goal: 'Fertilidade',
-    record: { 'mulher.fert.deseja': 'Sim', 'mulher.fert.tentando': 'Sim', 'mulher.fert.meses': '14' },
+    record: {
+      'mulher.fert.deseja': 'Sim',
+      'mulher.fert.tentando': 'Sim',
+      'mulher.fert.meses': '14',
+      'mulher.fert.ciclo': 'Irregular',
+      'mulher.fert.duracao': '34',
+      'mulher.fert.acidoFolico': 'Não',
+    },
     measurements: [measurement(3, { peso: 64.2, altura: 1.7, gordura: 26 }), measurement(1, { peso: 65, altura: 1.7, gordura: 25.5 })],
   }),
   patient({
@@ -123,7 +131,18 @@ export const seedPatients = (): Patient[] => [
     email: 'elisa.nakamura@exemplo.com',
     heightCm: 158,
     goal: 'Nutrição na gestação',
-    measurements: [measurement(1, { peso: 61.2 })],
+    // Gestante de cerca de 22 semanas, para o painel mostrar a datação e o ganho de peso.
+    record: {
+      'mulher.gestAtual.gestante': 'Sim',
+      'mulher.gestAtual.dum': daysAgo(22 * 7 + 3),
+      'mulher.gestAtual.pesoPre': '56',
+      'mulher.gestAtual.risco': 'Habitual',
+      'mulher.gestAtual.nauseas': '1',
+      'mulher.gestAtual.azia': '2',
+      'mulher.gestAtual.suplementos': 'Ácido fólico e ferro, prescritos pela obstetra.',
+      'mulher.gest.gestacoes': '1',
+    },
+    measurements: [measurement(3, { peso: 57.4 }), measurement(1, { peso: 61.2 })],
   }),
   patient({
     id: 'p6',
@@ -253,5 +272,39 @@ export function seedPatientLogs(): PatientLog[] {
     { id: 'reg-1', patientId: 'p1', kind: 'agua', date: today, data: { ml: 500 }, createdAt: at('08:10') },
     { id: 'reg-2', patientId: 'p1', kind: 'agua', date: today, data: { ml: 300 }, createdAt: at('10:30') },
     { id: 'reg-3', patientId: 'p1', kind: 'intestino', date: today, data: { bristol: 4, symptoms: [] }, createdAt: at('09:00') },
+  ]
+}
+
+export function seedMaterials(): Material[] {
+  const updatedAt = new Date().toISOString()
+  return [
+    {
+      id: 'mat-1',
+      title: 'Como montar um prato equilibrado',
+      kind: 'guia',
+      text: 'Metade do prato com legumes e verduras.\nUm quarto com proteína (frango, ovos, peixe, carne ou leguminosas).\nUm quarto com carboidrato (arroz, batata, mandioca).\nUm fio de azeite e tempero natural.',
+      published: true,
+      updatedAt,
+    },
+    {
+      id: 'mat-2',
+      title: 'Overnight oats de banana',
+      kind: 'receita',
+      text: '3 colheres de aveia, 1 iogurte natural, 1/2 banana amassada e canela.\nMisture tudo num pote, deixe na geladeira durante a noite e coma pela manhã.',
+      published: true,
+      updatedAt,
+    },
+    { id: 'mat-3', title: 'Hidratação no calor', kind: 'orientacao', text: 'Leve uma garrafinha com você e beba aos poucos ao longo do dia. Água saborizada com limão ou hortelã também vale.', patientId: 'p1', published: true, updatedAt },
+  ]
+}
+
+export function seedEntries(): FinanceEntry[] {
+  const day = (offset: number) => format(addDays(new Date(), offset), 'yyyy-MM-dd')
+  const createdAt = new Date().toISOString()
+  return [
+    { id: 'lan-1', patientId: 'p1', description: 'Primeira consulta', amountCents: 35000, dueDate: day(-60), paidAt: day(-60), method: 'pix', createdAt },
+    { id: 'lan-2', patientId: 'p1', description: 'Pacote de acompanhamento', amountCents: 30000, dueDate: day(-30), paidAt: day(-29), method: 'cartao', installment: '1/2', createdAt },
+    { id: 'lan-3', patientId: 'p1', description: 'Pacote de acompanhamento', amountCents: 30000, dueDate: day(5), installment: '2/2', createdAt },
+    { id: 'lan-4', patientId: 'p2', description: 'Retorno', amountCents: 25000, dueDate: day(-3), createdAt },
   ]
 }

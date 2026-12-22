@@ -1,11 +1,13 @@
 import { Chat } from '../components/chat/Chat'
-import { ageFrom, formatShortDate } from '@nutri/nucleo/dates'
+import { ageFrom, formatDate, formatShortDate } from '@nutri/nucleo/dates'
+import { momentoDaPaciente } from '@nutri/nucleo/gestacao'
 import { anamneseSections, inqueritoSections } from '@nutri/nucleo/metodologia/prontuario'
 import { bodyIndexes } from '@nutri/nucleo/rules'
 import { appointmentsFor } from '@nutri/nucleo/selectors'
 import { formatNumber } from '@nutri/nucleo/text'
-import { Activity, ArrowLeft, CalendarCheck, CalendarPlus, CircleCheck, Mail, Phone, Scale, TrendingUp } from 'lucide-react'
-import { useState } from 'react'
+import type { Patient } from '@nutri/nucleo/types'
+import { Activity, ArrowLeft, Baby, CalendarCheck, CalendarPlus, CircleCheck, CloudCheck, Mail, Phone, Scale, TrendingUp } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { AppointmentFormModal } from '../components/appointments/AppointmentFormModal'
 import { AppointmentRow } from '../components/appointments/AppointmentRow'
@@ -21,6 +23,7 @@ import { BowelTab } from '../components/prontuario/BowelTab'
 import { CadastroTab } from '../components/prontuario/CadastroTab'
 import { DiaryTab } from '../components/prontuario/DiaryTab'
 import { EvolutionTab } from '../components/prontuario/EvolutionTab'
+import { ganhoNaGestacao, MomentoBadge } from '../components/prontuario/Gestacao'
 import { ExamsTab } from '../components/prontuario/ExamsTab'
 import { MetabolicTab } from '../components/prontuario/MetabolicTab'
 import { PlanTab } from '../components/prontuario/PlanTab'
@@ -31,32 +34,68 @@ import { Badge } from '../components/ui/Badge'
 import { Button, buttonClass } from '../components/ui/Button'
 import { Card, SectionCard, StatTile } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
+import { inputClass } from '../components/ui/Field'
 import { useAppData } from '../data/store'
 
-// Mesma ordem do menu que a Carolyne desenhou para o software.
-const baseTabs = [
-  { id: 'geral', label: 'Início' },
-  { id: 'cadastro', label: 'Cadastro' },
-  { id: 'anamnese', label: 'Anamnese' },
-  { id: 'mulher', label: 'Saúde da Mulher' },
-  { id: 'intestino', label: 'Intestino e Hidratação' },
-  { id: 'mapa', label: 'Mapa Metabólico' },
-  { id: 'antropometria', label: 'Antropometria' },
-  { id: 'exames', label: 'Exames' },
-  { id: 'arquivos', label: 'Arquivos' },
-  { id: 'inquerito', label: 'Inquérito Alimentar' },
-  { id: 'evolucao', label: 'Evolução' },
-  { id: 'plano', label: 'Plano Alimentar' },
-  { id: 'diario', label: 'Diário Alimentar' },
-  { id: 'app', label: 'Registros do app' },
-  { id: 'mensagens', label: 'Mensagens' },
-  { id: 'consultas', label: 'Consultas' },
-  { id: 'financeiro', label: 'Financeiro' },
+// Mesma ordem do menu que a Carolyne desenhou para o software, separada em grupos
+// para a barra de abas não ficar gigante (no celular, vira uma lista de escolha).
+const tabGroups = [
+  {
+    label: 'Ficha',
+    tabs: [
+      { id: 'geral', label: 'Início' },
+      { id: 'cadastro', label: 'Cadastro' },
+      { id: 'anamnese', label: 'Anamnese' },
+      { id: 'mulher', label: 'Saúde da Mulher' },
+      { id: 'intestino', label: 'Intestino e Hidratação' },
+    ],
+  },
+  {
+    label: 'Avaliação',
+    tabs: [
+      { id: 'mapa', label: 'Mapa Metabólico' },
+      { id: 'antropometria', label: 'Antropometria' },
+      { id: 'exames', label: 'Exames' },
+      { id: 'arquivos', label: 'Arquivos' },
+      { id: 'inquerito', label: 'Inquérito Alimentar' },
+      { id: 'evolucao', label: 'Evolução' },
+    ],
+  },
+  {
+    label: 'Acompanhamento',
+    tabs: [
+      { id: 'plano', label: 'Plano Alimentar' },
+      { id: 'diario', label: 'Diário Alimentar' },
+      { id: 'app', label: 'Registros do app' },
+      { id: 'mensagens', label: 'Mensagens' },
+      { id: 'consultas', label: 'Consultas' },
+      { id: 'financeiro', label: 'Financeiro' },
+    ],
+  },
 ]
+
+/** Mostra que o prontuário grava sozinho, com a hora da última mudança desta visita. */
+function AvisoSalvo({ patient }: { patient: Patient }) {
+  const [salvoEm, setSalvoEm] = useState<Date>()
+  const anterior = useRef(patient)
+  useEffect(() => {
+    if (anterior.current === patient) return
+    // Trocar de paciente não é uma mudança salva.
+    if (anterior.current.id === patient.id) setSalvoEm(new Date())
+    else setSalvoEm(undefined)
+    anterior.current = patient
+  }, [patient])
+  return (
+    <p role="status" className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+      <CloudCheck className={`size-4 ${salvoEm ? 'text-good' : ''}`} aria-hidden />
+      {salvoEm ? `Salvo às ${formatDate(salvoEm, 'HH:mm')}` : 'As mudanças são salvas sozinhas'}
+    </p>
+  )
+}
 
 export function PatientDetailPage() {
   const { id } = useParams()
-  const { patients, appointments, updatePatient } = useAppData()
+  const { patients, appointments, patientLogs, updatePatient } = useAppData()
   const [searchParams, setSearchParams] = useSearchParams()
   const [editOpen, setEditOpen] = useState(false)
   const [appointmentOpen, setAppointmentOpen] = useState(false)
@@ -75,7 +114,8 @@ export function PatientDetailPage() {
     )
   }
 
-  const tabs = patient.answers ? [...baseTabs, { id: 'questionario', label: 'Questionário' }] : baseTabs
+  const groups = patient.answers ? tabGroups.map((g, i) => (i === 0 ? { ...g, tabs: [...g.tabs, { id: 'questionario', label: 'Questionário' }] } : g)) : tabGroups
+  const tabs = groups.flatMap((g) => g.tabs)
   const tab = tabs.some((t) => t.id === searchParams.get('aba')) ? searchParams.get('aba') : 'geral'
 
   // Mais recentes primeiro.
@@ -88,6 +128,8 @@ export function PatientDetailPage() {
   const bmi = current ? bodyIndexes(current, patient.heightCm).imc : undefined
   const change = current && first && withWeight.length > 1 ? (current.values.peso as number) - (first.values.peso as number) : undefined
   const badge = patientStatusBadge[patient.status]
+  const momento = momentoDaPaciente(patient.record, patientLogs, patient.id)
+  const gestacao = momento?.tipo === 'gestante' ? ganhoNaGestacao(patient) : undefined
 
   const appointmentList =
     history.length > 0 ? (
@@ -127,6 +169,7 @@ export function PatientDetailPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight">{patient.name}</h1>
               <Badge tone={badge.tone}>{badge.label}</Badge>
+              <MomentoBadge patient={patient} />
             </div>
             <p className="mt-1 text-sm font-medium">
               {[patient.birthDate && `${ageFrom(patient.birthDate)} anos`, patient.goal].filter(Boolean).join(' · ')}
@@ -159,20 +202,50 @@ export function PatientDetailPage() {
           </div>
         </header>
 
-        <div role="tablist" aria-label="Seções do prontuário" className="-mx-1 mt-5 flex flex-wrap gap-1 px-1 py-1">
-          {tabs.map(({ id: tabId, label }) => (
-            <button
-              key={tabId}
-              type="button"
-              role="tab"
-              aria-selected={tab === tabId}
-              onClick={() => setSearchParams({ aba: tabId }, { replace: true })}
-              className={`h-9 shrink-0 cursor-pointer rounded-full px-3.5 text-sm font-semibold transition-colors ${
-                tab === tabId ? 'bg-fill text-white' : 'text-muted hover:bg-canvas hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <label className="min-w-0 flex-1 md:hidden">
+            <span className="sr-only">Seção do prontuário</span>
+            <select value={tab ?? 'geral'} onChange={(e) => setSearchParams({ aba: e.target.value }, { replace: true })} className={`${inputClass} font-semibold`}>
+              {groups.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.tabs.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <div className="hidden md:block">
+            <AvisoSalvo patient={patient} />
+          </div>
+        </div>
+        <div className="mt-2 md:hidden">
+          <AvisoSalvo patient={patient} />
+        </div>
+
+        <div role="tablist" aria-label="Seções do prontuário" className="mt-3 hidden gap-x-6 gap-y-3 md:grid lg:grid-cols-[auto_auto_auto] lg:justify-start">
+          {groups.map((g) => (
+            <div key={g.label} className="min-w-0">
+              <p className="mb-1 px-3.5 text-[11px] font-bold tracking-wide text-muted uppercase">{g.label}</p>
+              <div className="flex flex-wrap gap-1">
+                {g.tabs.map(({ id: tabId, label }) => (
+                  <button
+                    key={tabId}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === tabId}
+                    onClick={() => setSearchParams({ aba: tabId }, { replace: true })}
+                    className={`h-9 shrink-0 cursor-pointer rounded-full px-3.5 text-sm font-semibold transition-colors ${
+                      tab === tabId ? 'bg-fill text-white' : 'text-muted hover:bg-canvas hover:text-ink'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </Card>
@@ -194,7 +267,18 @@ export function PatientDetailPage() {
               value={change !== undefined ? `${change > 0 ? '+' : change < 0 ? '−' : ''}${formatNumber(Math.abs(change))} kg` : '—'}
               hint={first && change !== undefined ? `Desde ${formatShortDate(first.date)}` : 'Precisa de 2 medições'}
             />
-            <StatTile icon={Activity} tone="peach" label="IMC" value={bmi ? formatNumber(bmi) : '—'} hint={bmi ? 'Última avaliação' : 'Falta peso ou altura'} />
+            {/* Na gestação o IMC comum não se aplica: mostra o ganho desde o peso pré-gestacional. */}
+            {momento?.tipo === 'gestante' ? (
+              <StatTile
+                icon={Baby}
+                tone="peach"
+                label="Ganho na gestação"
+                value={gestacao?.ganho !== undefined ? `${gestacao.ganho > 0 ? '+' : gestacao.ganho < 0 ? '−' : ''}${formatNumber(Math.abs(Math.round(gestacao.ganho * 10) / 10))} kg` : '—'}
+                hint={gestacao?.faixa ? `Faixa total: ${formatNumber(gestacao.faixa.min)} a ${formatNumber(gestacao.faixa.max)} kg` : 'Falta o peso pré-gestacional'}
+              />
+            ) : (
+              <StatTile icon={Activity} tone="peach" label="IMC" value={bmi ? formatNumber(bmi) : '—'} hint={bmi ? 'Última avaliação' : 'Falta peso ou altura'} />
+            )}
             <StatTile icon={CalendarCheck} tone="lilac" label="Consultas" value={history.filter((a) => a.status === 'concluida').length} hint="Concluídas" />
           </section>
 

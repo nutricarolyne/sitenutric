@@ -77,7 +77,10 @@ export function patientFromQpc(answers: Record<string, string>, ownerId: string,
     const value = answers[gridKey('frequencia', row)]
     if (value) record[`inquerito.freq.${key}`] = value
   }
-  if (answers.engravidar) {
+  if (answers.engravidar === 'Estou grávida') {
+    record['mulher.gestAtual.gestante'] = 'Sim'
+    if (answers.dum) record['mulher.gestAtual.dum'] = answers.dum
+  } else if (answers.engravidar) {
     record['mulher.fert.deseja'] = answers.engravidar === 'Não' ? 'Não' : 'Sim'
     record['mulher.fert.tentando'] = answers.engravidar === 'Sim' ? 'Sim' : 'Não'
   }

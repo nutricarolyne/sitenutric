@@ -105,10 +105,11 @@ export const qpcSteps: QpcStep[] = [
     title: 'Saúde feminina',
     description: 'O funcionamento hormonal influencia diretamente sintomas, metabolismo, disposição, ciclo menstrual, fertilidade e relação com o corpo. Aqui quero entender melhor como está sua saúde feminina.',
     questions: [
-      { id: 'ciclo', label: 'Como é seu ciclo menstrual?', type: 'radio', required: true, options: ['Regular - Menstrua a cada 28 ou 30 dias', 'Irregular - Intervalos muito diferentes entre um mês e outro', 'Não menstruo - Uso de anticoncepcional contínuo', 'Não menstruo - Menopausa ou histerectomia'] },
+      { id: 'ciclo', label: 'Como é seu ciclo menstrual?', type: 'radio', required: true, options: ['Regular - Menstrua a cada 28 ou 30 dias', 'Irregular - Intervalos muito diferentes entre um mês e outro', 'Não menstruo - Uso de anticoncepcional contínuo', 'Não menstruo - Menopausa ou histerectomia', 'Não menstruo - Estou grávida ou amamentando'] },
       { id: 'sintomasMenstruais', label: 'Durante o período menstrual você sente sintomas intensos como os descritos abaixo? Fique à vontade para marcar mais de um.', type: 'checks', required: true, options: ['Cólicas', 'Inchaço', 'Dor de cabeça', 'Irritabilidade', 'Fluxo intenso'], other: true },
       { id: 'sintomasHormonais', label: 'Você apresenta algum desses sintomas?', type: 'checks', required: true, options: ['Acne', 'Queda de cabelo', 'Oleosidade excessiva', 'Crescimento excessivo de pelos', 'Cansaço frequente', 'Baixa libido', 'Dificuldade para emagrecer', 'Inchaço', 'Desejo excessivo por doces'] },
-      { id: 'engravidar', label: 'Está tentando engravidar?', type: 'radio', required: true, options: ['Sim', 'Não', 'Pretendo futuramente'] },
+      { id: 'engravidar', label: 'Está tentando engravidar?', type: 'radio', required: true, options: ['Sim', 'Não', 'Pretendo futuramente', 'Estou grávida'] },
+      { id: 'dum', label: 'Se está grávida: data da sua última menstruação (se souber)', type: 'date' },
       { id: 'fertilidade', label: 'Se a resposta for sim, assinale abaixo', type: 'grid', columns: yesNo, rows: ['Já realizou acompanhamento para fertilidade?', 'Já teve perdas gestacionais?'] },
     ],
   },
