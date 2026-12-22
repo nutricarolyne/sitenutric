@@ -69,9 +69,10 @@ export function StatTile({
   // Rótulo em cima, número grande embaixo e ícone no canto: o número é o que se lê primeiro.
   const content = (
     <>
+      {/* Cartão estreito (3 por linha no celular): o ícone some para o rótulo caber inteiro. */}
       <div className="flex items-start justify-between gap-3">
-        <p className="pt-1 text-[13px] leading-snug font-semibold text-muted sm:text-sm">{label}</p>
-        <span className={`inline-flex size-9 shrink-0 items-center justify-center rounded-xl ${tileTones[tone]}`}>
+        <p className="min-w-0 pt-1 text-xs leading-snug font-semibold text-muted sm:text-sm">{label}</p>
+        <span className={`hidden size-9 shrink-0 @[10rem]:inline-flex items-center justify-center rounded-xl ${tileTones[tone]}`}>
           <Icon className="size-[18px]" aria-hidden />
         </span>
       </div>
@@ -79,13 +80,13 @@ export function StatTile({
       {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
     </>
   )
-  if (!onClick) return <Card className="p-5">{content}</Card>
+  if (!onClick) return <Card className="@container p-3.5 sm:p-5">{content}</Card>
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`cursor-pointer rounded-3xl bg-surface p-5 text-left shadow-card transition hover:-translate-y-0.5 ${active ? 'bg-brand-50 ring-2 ring-brand-700' : ''}`}
+      className={`@container cursor-pointer rounded-3xl bg-surface p-3.5 text-left sm:p-5 shadow-card transition hover:-translate-y-0.5 ${active ? 'bg-brand-50 ring-2 ring-brand-700' : ''}`}
     >
       {content}
     </button>

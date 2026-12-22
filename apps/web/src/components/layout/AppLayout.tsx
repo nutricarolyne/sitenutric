@@ -1,5 +1,6 @@
-import { LogOut } from 'lucide-react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { LayoutGrid, LogOut, UserRound } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { navItems } from '../../config/navigation'
 import { useAuth } from '../../data/auth'
 import { isNew, useDiarySeen } from '../../data/diarySeen'
@@ -35,8 +36,6 @@ function PanelFrame() {
           <div className="flex shrink-0 items-center gap-1">
             <TestModeBadge />
             <ThemeToggle />
-            <MobileProfile />
-            <MobileLogout />
           </div>
         </div>
         <main>
@@ -48,24 +47,7 @@ function PanelFrame() {
   )
 }
 
-function MobileProfile() {
-  const { account } = useAuth()
-  const profile = useProfile(account?.id)
-  return (
-    <Link to="/perfil" aria-label="Meu perfil" title="Meu perfil" className="rounded-full md:hidden">
-      <Avatar name={profile.fullName} />
-    </Link>
-  )
-}
-
-function MobileLogout() {
-  const { logout } = useAuth()
-  return (
-    <button type="button" onClick={logout} aria-label="Sair" className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink md:hidden">
-      <LogOut className="size-5" aria-hidden />
-    </button>
-  )
-}
+// No celular, o perfil e o Sair ficam na folha "Mais" da barra de baixo, para o nome caber no topo.
 
 function Brand({ className = '' }: { className?: string }) {
   const { account } = useAuth()
@@ -151,31 +133,87 @@ function useUnreadMessages() {
   return messages.filter((m) => m.author === 'paciente' && !m.readAt).length
 }
 
-const mobileItems = navItems.filter((item) => !item.comingSoon)
+const visiveis = navItems.filter((item) => !item.comingSoon)
+const mobileItems = visiveis.filter((item) => item.mobile)
+const maisItems = visiveis.filter((item) => !item.mobile)
 
+/** Barra de baixo do celular: 4 atalhos e o "Mais", que abre o resto do menu numa folha. */
 function MobileNav() {
   const unseen = useUnseenDiary()
   const unread = useUnreadMessages()
+  const { pathname } = useLocation()
+  const [maisAberto, setMaisAberto] = useState(false)
+  // Fecha a folha ao trocar de tela (tocar num item dela navega).
+  useEffect(() => setMaisAberto(false), [pathname])
+  const noMais = maisItems.some(({ to }) => pathname === to || pathname.startsWith(`${to}/`)) || pathname === '/perfil'
+  const ponto = 'absolute top-0.5 right-[calc(50%-1.25rem)] size-2 rounded-full bg-brand-700 ring-2 ring-surface'
   return (
-    <nav
-      aria-label="Principal"
-      className={mobileNavClass}
-      style={{ gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))` }}
-    >
-      {mobileItems.map(({ to, label, shortLabel, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          className={({ isActive }) => mobileLinkClass(isActive)}
-        >
+    <>
+      <nav aria-label="Principal" className={mobileNavClass} style={{ gridTemplateColumns: `repeat(${mobileItems.length + 1}, minmax(0, 1fr))` }}>
+        {mobileItems.map(({ to, label, shortLabel, icon: Icon }) => (
+          <NavLink key={to} to={to} className={({ isActive }) => mobileLinkClass(isActive)}>
+            <span className={mobileIconWrapClass}>
+              <Icon className="size-5" aria-hidden />
+            </span>
+            {shortLabel ?? label}
+            {to === '/mensagens' && unread > 0 && <span className={ponto} aria-label={`${unread} mensagens não lidas`} />}
+          </NavLink>
+        ))}
+        <button type="button" onClick={() => setMaisAberto(true)} aria-haspopup="dialog" className={`${mobileLinkClass(noMais)} cursor-pointer`}>
           <span className={mobileIconWrapClass}>
-            <Icon className="size-5" aria-hidden />
+            <LayoutGrid className="size-5" aria-hidden />
           </span>
-          {shortLabel ?? label}
-          {to === '/diario' && unseen > 0 && <span className="absolute top-0.5 right-[calc(50%-1.25rem)] size-2 rounded-full bg-brand-700 ring-2 ring-surface" aria-label={`${unseen} novos`} />}
-          {to === '/mensagens' && unread > 0 && <span className="absolute top-0.5 right-[calc(50%-1.25rem)] size-2 rounded-full bg-brand-700 ring-2 ring-surface" aria-label={`${unread} mensagens não lidas`} />}
-        </NavLink>
-      ))}
-    </nav>
+          Mais
+          {unseen > 0 && <span className={ponto} aria-label={`${unseen} registros novos no diário`} />}
+        </button>
+      </nav>
+      {maisAberto && <FolhaMais unseen={unseen} aoFechar={() => setMaisAberto(false)} />}
+    </>
+  )
+}
+
+/** O resto do menu do celular, numa folha que sobe de baixo (<dialog>: foco preso e Esc fecha). */
+function FolhaMais({ unseen, aoFechar }: { unseen: number; aoFechar: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const { logout } = useAuth()
+  useEffect(() => {
+    const dialogo = ref.current
+    if (dialogo && !dialogo.open) dialogo.showModal()
+    return () => dialogo?.close()
+  }, [])
+  const item = (ativo: boolean) =>
+    `relative flex flex-col items-center justify-center gap-1.5 rounded-2xl p-3 text-xs font-semibold ring-1 ring-inset ${ativo ? 'bg-brand-50 text-brand-900 ring-brand-300' : 'text-ink ring-line hover:bg-brand-50'}`
+  return (
+    <dialog
+      ref={ref}
+      onCancel={(event) => {
+        event.preventDefault()
+        aoFechar()
+      }}
+      aria-label="Mais opções do menu"
+      className="m-0 h-dvh max-h-none w-full max-w-none items-end bg-transparent p-0 text-ink backdrop:bg-transparent open:flex md:hidden"
+    >
+      <button type="button" aria-label="Fechar" tabIndex={-1} onClick={aoFechar} className="absolute inset-0 cursor-default bg-black/45" />
+      <div className="relative w-full rounded-t-[2rem] bg-surface px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-card">
+        <span aria-hidden className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-line" />
+        <div className="grid grid-cols-3 gap-2">
+          {maisItems.map(({ to, label, shortLabel, icon: Icon }) => (
+            <NavLink key={to} to={to} className={({ isActive }) => item(isActive)}>
+              <Icon className="size-5 text-brand-700" aria-hidden />
+              {shortLabel ?? label}
+              {to === '/diario' && unseen > 0 && <span className="absolute top-2 right-2 inline-flex min-w-5 items-center justify-center rounded-full bg-fill px-1.5 text-[10px] leading-5 font-bold text-white">{unseen}</span>}
+            </NavLink>
+          ))}
+          <NavLink to="/perfil" className={({ isActive }) => item(isActive)}>
+            <UserRound className="size-5 text-brand-700" aria-hidden />
+            Meu perfil
+          </NavLink>
+        </div>
+        <button type="button" onClick={() => void logout()} className="mt-3 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-bold text-danger hover:bg-danger-soft">
+          <LogOut className="size-4" aria-hidden />
+          Sair da conta
+        </button>
+      </div>
+    </dialog>
   )
 }

@@ -62,8 +62,9 @@ export function ExamsTab({ patient }: { patient: Patient }) {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-xs text-muted">
-                <th scope="col" className="sticky left-0 z-10 bg-surface px-5 py-1.5 text-left font-semibold md:px-6">Exame</th>
-                <th scope="col" className="px-2 py-1.5 text-left font-semibold whitespace-nowrap">Referência</th>
+                <th scope="col" className="sticky left-0 z-10 bg-surface px-4 py-1.5 text-left font-semibold sm:px-5 md:px-6">Exame</th>
+                {/* No celular a referência vai embaixo do nome, para as colunas de valores caberem na tela. */}
+                <th scope="col" className="hidden px-2 py-1.5 text-left font-semibold whitespace-nowrap lg:table-cell">Referência</th>
                 {evaluations.map((evaluation) => (
                   <th key={evaluation.id} scope="col" className="px-1.5 py-1.5 align-top font-normal">
                     <input
@@ -104,10 +105,11 @@ export function ExamsTab({ patient }: { patient: Patient }) {
                   </tr>
                   {exams.map((exam) => (
                     <tr key={exam.id} className="border-t border-line">
-                      <th scope="row" className="sticky left-0 z-10 bg-surface px-5 py-1 text-left font-normal whitespace-nowrap md:px-6">
+                      <th scope="row" className="sticky left-0 z-10 w-32 bg-surface px-4 py-1 text-left font-normal sm:px-5 md:px-6 lg:w-auto lg:whitespace-nowrap">
                         {exam.name}
+                        <span className="block text-[11px] text-muted lg:hidden">{exam.reference}</span>
                       </th>
-                      <td className="px-2 py-1 text-xs whitespace-nowrap text-muted">{exam.reference}</td>
+                      <td className="hidden px-2 py-1 text-xs whitespace-nowrap text-muted lg:table-cell">{exam.reference}</td>
                       {evaluations.map((evaluation) => {
                         const value = evaluation.values[exam.id] ?? ''
                         const status = examStatus(exam.reference, value)

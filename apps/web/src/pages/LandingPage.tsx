@@ -1,7 +1,7 @@
 import { timeAgo } from '@nutri/nucleo/dates'
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { MotionConfig, motion, useMotionValueEvent, useScroll } from 'framer-motion'
-import { ArrowRight, AtSign, Camera, ChevronDown, Mail, MessageCircle, Phone, Salad, Smartphone, TrendingUp } from 'lucide-react'
+import { ArrowRight, AtSign, Camera, ChevronDown, Mail, Phone, Salad, Smartphone, TrendingUp } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AppPhone } from '../components/landing/AppPhone'
@@ -12,6 +12,7 @@ import { Blob, GoldLine, Leaf } from '../components/landing/Shapes'
 import { buttonClass } from '../components/ui/Button'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { TextRoll } from '../components/ui/skiper-ui/skiper58'
+import { WhatsAppIcon } from '../components/ui/WhatsAppIcon'
 import { clinic } from '../config/clinic'
 import { about, careSteps, contact, faq, reviewsSummary, specialties, tagline, taglineHighlight, testimonials } from '../config/site'
 import { cn } from '../lib/utils'
@@ -33,7 +34,7 @@ const [taglineBefore, taglineAfter] = tagline.split(taglineHighlight)
 function ScheduleButton({ className = '', size = 'md' }: { className?: string; size?: 'md' | 'sm' }) {
   return (
     <a href={whatsapp} target="_blank" rel="noreferrer" className={cn(buttonClass('primary', size), 'rounded-full', className)}>
-      <MessageCircle className="size-4" aria-hidden />
+      <WhatsAppIcon className="size-4" />
       Agendar consulta
     </a>
   )
@@ -334,7 +335,7 @@ function Schedule() {
             </h2>
             <p className="mt-4 max-w-lg text-lg text-white/85">Me chame no WhatsApp para ver os horários disponíveis. Vou adorar te conhecer.</p>
             <a href={whatsapp} target="_blank" rel="noreferrer" className={cn(buttonClass('lime'), 'mt-7 h-12 rounded-full px-7')}>
-              <MessageCircle className="size-4" aria-hidden />
+              <WhatsAppIcon className="size-4" />
               Chamar no WhatsApp
             </a>
           </div>

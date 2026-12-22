@@ -62,4 +62,12 @@ describe('horários livres', () => {
     expect(slots.some((s) => s.getDay() === 0 || s.getDay() === 6)).toBe(false)
     expect(slots.some((s) => s.getDate() === 7)).toBe(false)
   })
+  it('fecha os feriados nacionais, a menos que ela abra', () => {
+    const terca = new Date(2026, 11, 22, 9, 0)
+    const fechado = freeSlots({ ...defaultAgenda, daysAhead: 4 }, [], terca)
+    expect(fechado.some((s) => s.getDate() === 24)).toBe(true) // véspera não é feriado
+    expect(fechado.some((s) => s.getDate() === 25)).toBe(false)
+    const aberto = freeSlots({ ...defaultAgenda, daysAhead: 4, openOnHolidays: true }, [], terca)
+    expect(aberto.some((s) => s.getDate() === 25)).toBe(true)
+  })
 })

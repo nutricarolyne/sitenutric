@@ -60,7 +60,7 @@ export function AdminOverviewPage() {
           {recent.length > 0 ? <AccountList accounts={recent} selfId={selfId} patients={patients} showRole /> : <EmptyState title="Ninguém criou conta pelo site ainda" />}
         </SectionCard>
 
-        <SectionCard title="Funções e APIs" action={<SeeAll to="/admin/sistema" label="Detalhes" />}>
+        <SectionCard title="Sistema e APIs" action={<SeeAll to="/admin/sistema" label="Detalhes" />}>
           {checks ? (
             <div className="flex flex-wrap gap-2 px-5 pb-3 md:px-6">
               {summary.map(({ status, total }) => (

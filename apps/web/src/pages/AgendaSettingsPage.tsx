@@ -1,4 +1,5 @@
-import { freeSlots } from '@nutri/nucleo/paciente'
+import { feriadosNacionais } from '@nutri/nucleo/feriados'
+import { dayKey, freeSlots } from '@nutri/nucleo/paciente'
 import type { AgendaSettings } from '@nutri/nucleo/types'
 import { ArrowLeft, Save, X } from 'lucide-react'
 import { useState } from 'react'
@@ -11,6 +12,16 @@ import { useAppData } from '../data/store'
 
 const weekDays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 
+/** Feriados nacionais entre hoje e o último dia aberto para pedidos. */
+function feriadosNoPeriodo(diasAFrente: number) {
+  const hoje = new Date()
+  const fim = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + diasAFrente)
+  const de = dayKey(hoje)
+  const ate = dayKey(fim)
+  const anos = [...new Set([hoje.getFullYear(), fim.getFullYear()])]
+  return anos.flatMap((ano) => Object.entries(feriadosNacionais(ano))).filter(([dia]) => dia >= de && dia <= ate).sort(([a], [b]) => a.localeCompare(b))
+}
+
 /** Horários em que as pacientes podem pedir consulta pelo app. A Carolyne aceita ou recusa cada pedido. */
 export function AgendaSettingsPage() {
   const { settings, updateAgenda } = useAppData()
@@ -20,6 +31,7 @@ export function AgendaSettingsPage() {
   const changed = JSON.stringify(agenda) !== JSON.stringify(settings.agenda)
   const valid = agenda.start < agenda.end && agenda.days.length > 0 && agenda.modes.length > 0 && agenda.durationMin >= 15
   const preview = freeSlots(agenda, []).slice(0, 6)
+  const proximosFeriados = feriadosNoPeriodo(agenda.daysAhead)
 
   return (
     <>
@@ -99,8 +111,17 @@ export function AgendaSettingsPage() {
                 <input type="number" min={1} max={90} value={agenda.daysAhead} onChange={(e) => set('daysAhead', Number(e.target.value))} className={inputClass} />
               </Field>
             </div>
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-canvas/60 p-3 text-sm">
+              <input type="checkbox" checked={!agenda.openOnHolidays} onChange={(e) => set('openOnHolidays', !e.target.checked)} className="mt-0.5 size-4.5 shrink-0 accent-fill" />
+              <span>
+                <span className="block font-semibold">Fechar nos feriados nacionais</span>
+                <span className="block text-muted">
+                  {proximosFeriados.length ? `Próximos: ${proximosFeriados.map(([dia, nome]) => `${nome} (${dia.split('-').reverse().slice(0, 2).join('/')})`).join(', ')}.` : 'Nenhum feriado nacional no período aberto.'} Feriados da cidade e do estado: feche o dia abaixo.
+                </span>
+              </span>
+            </label>
             <div>
-              <p className="mb-2 text-sm font-semibold">Dias fechados (férias, feriados)</p>
+              <p className="mb-2 text-sm font-semibold">Outros dias fechados (férias, congressos, feriados locais)</p>
               <div className="flex gap-2">
                 <input type="date" value={blockDay} onChange={(e) => setBlockDay(e.target.value)} aria-label="Dia fechado" className={`${inputClass} flex-1`} />
                 <Button variant="secondary" disabled={!blockDay || agenda.blocked.includes(blockDay)} onClick={() => (set('blocked', [...agenda.blocked, blockDay].sort()), setBlockDay(''))}>

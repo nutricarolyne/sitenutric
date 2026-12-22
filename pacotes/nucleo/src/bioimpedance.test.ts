@@ -21,8 +21,8 @@ describe('resultado da bioimpedância', () => {
   it('compara a idade metabólica com a idade na data da avaliação', () => {
     const result = bioimpedanceResult(measurement({ idadeCorporal: 30 }), '1998-01-10')
     expect(result.metabolicAge).toEqual({ age: 30, realAge: 28, difference: 2 })
-    expect(ageDifferenceLabel(2)).toBe('2 anos mais velha')
-    expect(ageDifferenceLabel(-1)).toBe('1 ano mais jovem')
+    expect(ageDifferenceLabel(2)).toBe('2 anos acima da idade real')
+    expect(ageDifferenceLabel(-1)).toBe('1 ano abaixo da idade real')
     expect(ageDifferenceLabel(0)).toBe('Igual à idade real')
   })
 

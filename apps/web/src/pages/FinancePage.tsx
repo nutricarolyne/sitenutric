@@ -46,7 +46,8 @@ export function FinancePage() {
           <ChevronRight className="size-4" aria-hidden />
         </Button>
       </div>
-      <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3">
+      {/* Valores em reais são longos: cada cartão tem no mínimo 13rem, e as colunas se ajustam à largura. */}
+      <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
         <StatTile icon={Wallet} tone="lime" label="Recebido no mês" value={money(received)} />
         <StatTile icon={Clock} tone="peach" label="A receber no mês" value={money(pending)} />
         <StatTile icon={CircleAlert} tone="lilac" label="Vencido (todos os meses)" value={money(overdueTotal)} hint={`${overdue.length} lançamento(s)`} />

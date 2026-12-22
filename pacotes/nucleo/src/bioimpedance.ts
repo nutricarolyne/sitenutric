@@ -57,5 +57,6 @@ export function bioimpedanceResult(measurement: Measurement, birthDate?: string)
 export function ageDifferenceLabel(difference: number) {
   if (difference === 0) return 'Igual à idade real'
   const years = Math.abs(difference)
-  return `${years} ${years === 1 ? 'ano' : 'anos'} ${difference > 0 ? 'mais velha' : 'mais jovem'}`
+  // Texto neutro: a paciente também vê este resultado.
+  return `${years} ${years === 1 ? 'ano' : 'anos'} ${difference > 0 ? 'acima' : 'abaixo'} da idade real`
 }

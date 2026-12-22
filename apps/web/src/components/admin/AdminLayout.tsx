@@ -11,8 +11,8 @@ const adminNav: { to: string; label: string; shortLabel?: string; icon: LucideIc
   { to: '/admin', label: 'Visão geral', shortLabel: 'Início', icon: LayoutDashboard, end: true },
   { to: '/admin/usuarios', label: 'Usuários', icon: Users },
   { to: '/admin/aparencia', label: 'Aparência', icon: Palette },
-  { to: '/admin/sistema', label: 'Funções e APIs', shortLabel: 'Sistema', icon: Activity },
-  { to: '/admin/configuracoes', label: 'Configurações', shortLabel: 'Ajustes', icon: Settings },
+  { to: '/admin/sistema', label: 'Sistema e APIs', shortLabel: 'Sistema', icon: Activity },
+  { to: '/admin/configuracoes', label: 'Configurações', icon: Settings },
 ]
 
 function Brand({ className = '' }: { className?: string }) {

@@ -19,7 +19,7 @@ export function AdminSystemPage() {
   return (
     <>
       <PageHeader
-        title="Funções e APIs"
+        title="Sistema e APIs"
         subtitle={checkedAt ? `Verificado às ${formatTime(checkedAt)}` : 'Verificando…'}
         actions={
           <Button variant="secondary" onClick={() => void run()} disabled={running}>
