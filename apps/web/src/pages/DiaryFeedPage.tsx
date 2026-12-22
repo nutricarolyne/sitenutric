@@ -177,7 +177,7 @@ function PostTile({ log, patient, fresh, onOpen }: { log: MealLog; patient?: Pat
         </span>
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold">{name}</span>
-          <span className="block truncate text-xs text-muted">
+          <span className="block text-xs leading-snug text-muted">
             {log.meal} · {formatDate(log.createdAt, "d 'de' MMM, HH:mm")}
           </span>
         </span>

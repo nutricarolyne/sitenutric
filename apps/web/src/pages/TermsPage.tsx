@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { LegalLink } from '../components/legal/LegalLink'
 import { LegalPage, LegalSection } from '../components/legal/LegalPage'
 import { clinic } from '../config/clinic'
 import { contact } from '../config/site'
@@ -7,16 +7,26 @@ import { contact } from '../config/site'
 // Descreve só o que o site faz de fato. Ao mudar o texto de forma importante, trocar TERMOS_VERSAO em data/nuvem.ts
 // para registrar o novo aceite, e atualizar a data abaixo.
 export const TERMS_PAGE_PATH = '/termos'
+export const TERMS_UPDATED = '30 de novembro de 2026'
 
 export function TermsPage() {
   return (
-    <LegalPage title="Termos e condições" updatedAt="30 de novembro de 2026">
+    <LegalPage title="Termos e condições" updatedAt={TERMS_UPDATED}>
+      <TermsContent />
+    </LegalPage>
+  )
+}
+
+/** Texto dos termos: na página /termos e na janela que abre no login e no cadastro. */
+export function TermsContent() {
+  return (
+    <>
       <p>
         Estes termos valem para o uso do site e do app de {clinic.fullName}, nutricionista ({clinic.crn}). Ao criar a sua conta ou usar a área da paciente,
         você concorda com eles. Leia também a{' '}
-        <Link to="/privacidade" className="font-semibold text-brand-700 underline">
+        <LegalLink doc="privacidade" className="font-semibold text-brand-700 underline">
           política de privacidade
-        </Link>
+        </LegalLink>
         , que explica como os seus dados são tratados.
       </p>
 
@@ -88,6 +98,6 @@ export function TermsPage() {
           ou WhatsApp {contact.phone}.
         </p>
       </LegalSection>
-    </LegalPage>
+    </>
   )
 }

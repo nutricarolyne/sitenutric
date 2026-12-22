@@ -2,7 +2,7 @@ import { waterGoalLiters } from '@nutri/nucleo/rules'
 import { formatNumber } from '@nutri/nucleo/text'
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { format, parseISO } from 'date-fns'
-import { ArrowLeft, CheckCircle2, MessageCircle, PanelRight, Printer } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, PanelRight, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { DietSidePanel } from '../components/plans/DietSidePanel'
@@ -14,6 +14,7 @@ import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { inputClass } from '../components/ui/Field'
 import { Modal } from '../components/ui/Modal'
+import { WhatsAppIcon } from '../components/ui/WhatsAppIcon'
 import { useProfile } from '../data/profile'
 import { useAppData } from '../data/store'
 
@@ -120,7 +121,7 @@ export function PlanEditorPage() {
           )}
           {whatsapp && (
             <a href={whatsapp} target="_blank" rel="noreferrer" className={buttonClass('secondary')}>
-              <MessageCircle className="size-4" aria-hidden />
+              <WhatsAppIcon className="size-4 text-[#128C4A] dark:text-[#25D366]" />
               WhatsApp
             </a>
           )}

@@ -1,14 +1,17 @@
 import { Chat } from '../chat/Chat'
 import { notificacaoDeTeste } from '../../lib/notificacoes'
+import { itensDeCompra } from '@nutri/nucleo/compras'
+import { bristolTypes } from '@nutri/nucleo/metodologia/intestino'
 import { bristolInfo } from '@nutri/nucleo/rules'
 import { formatDate, formatShortDate, formatTime } from '@nutri/nucleo/dates'
+import { gestacaoHoje, iniciosDeCiclo, momentoDaPaciente, resumoDoCiclo } from '@nutri/nucleo/gestacao'
 import { newId } from '@nutri/nucleo/ids'
-import { dayKey, freeSlots, gestationalAge, latestOf, logsOf } from '@nutri/nucleo/paciente'
+import { dayKey, freeSlots, latestOf, logsOf } from '@nutri/nucleo/paciente'
 import { appointmentsFor } from '@nutri/nucleo/selectors'
 import type { AppointmentStatus, ShoppingItem } from '@nutri/nucleo/types'
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import { parseISO } from 'date-fns'
-import { BellRing, BookOpen, CalendarDays, Check, ChefHat, KeyRound, Leaf, Link2, ListPlus, LogOut, MapPin, MessageCircle, Plus, RotateCcw, Smartphone, Trash2, TrendingUp, Video } from 'lucide-react'
+import { BellRing, BookOpen, CalendarDays, Check, ChefHat, KeyRound, Leaf, Link2, ListPlus, LogOut, MapPin, Plus, RotateCcw, ShoppingBasket, Smartphone, Trash2, TrendingUp, Video, Wallet } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { DocumentList } from '../documentos/DocumentList'
 import { entryStatus, methodLabels, money } from '../financeiro/Finance'
@@ -18,17 +21,20 @@ import { contact } from '../../config/site'
 import { useAuth } from '../../data/auth'
 import { conectado } from '../../data/nuvem'
 import { useAppData } from '../../data/store'
+import { asset } from '../../lib/asset'
 import { NOME_VERSAO_APP, verificarAgora } from '../../lib/atualizacao'
 import { isInstalled } from '../../lib/installApp'
 import { noApp } from '../../lib/nativo'
 import { EvolutionChart } from '../patients/EvolutionChart'
+import { series } from '../prontuario/EvolutionTab'
 import { BioimpedanceResult } from '../prontuario/BioimpedanceResult'
 import { Button, buttonClass } from '../ui/Button'
 import { useConfirm } from '../ui/ConfirmDialog'
 import { Field, inputClass, textareaClass } from '../ui/Field'
 import { Modal } from '../ui/Modal'
 import { ThemeToggle } from '../ui/ThemeToggle'
-import { Chip, Panel, PanelTitle, Progress, SubHeader, type PatientScreenProps } from './shared'
+import { WhatsAppIcon } from '../ui/WhatsAppIcon'
+import { Chip, Panel, PanelTitle, Progress, SubHeader, Vazio, type PatientScreenProps } from './shared'
 
 type Props = PatientScreenProps & { back: () => void }
 
@@ -40,14 +46,27 @@ const cleanName = (name: string) => name.replace(/\s*\(demo\)\s*/i, '')
 
 export function EvolucaoScreen({ patient, back }: Props) {
   const latest = [...patient.measurements].sort((a, b) => b.date.localeCompare(a.date))[0]
+  // Só oferece as medidas que já foram registradas em pelo menos uma avaliação.
+  const disponiveis = series.filter(({ key }) => patient.measurements.some((m) => typeof m.values[key] === 'number'))
+  const [medida, setMedida] = useState('peso')
+  const atual = disponiveis.find((s) => s.key === medida) ?? disponiveis[0] ?? series[0]
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <SubHeader title="Minha evolução" eyebrow="Acompanhamento" onBack={back}>
         Avaliações e medidas que a sua nutricionista registrou.
       </SubHeader>
       <Panel>
-        <PanelTitle icon={TrendingUp} title="Peso" />
-        <EvolutionChart measurements={patient.measurements} valueKey="peso" unit="kg" />
+        <PanelTitle icon={TrendingUp} title={atual.title.replace('Evolução do ', '').replace(/^./, (c) => c.toUpperCase())} />
+        {disponiveis.length > 1 && (
+          <div className="mb-3 flex flex-wrap gap-2">
+            {disponiveis.map(({ key, title }) => (
+              <Chip key={key} selected={atual.key === key} onClick={() => setMedida(key)}>
+                {title.replace('Evolução do ', '').replace('% de ', '').replace(/^./, (c) => c.toUpperCase())}
+              </Chip>
+            ))}
+          </div>
+        )}
+        <EvolutionChart measurements={patient.measurements} valueKey={atual.key} unit={atual.unit} />
       </Panel>
       <Panel>
         <PanelTitle title="Última avaliação" />
@@ -57,7 +76,7 @@ export function EvolucaoScreen({ patient, back }: Props) {
             <BioimpedanceResult patient={patient} measurement={latest} />
           </>
         ) : (
-          <p className="text-sm text-muted">Nenhuma avaliação registrada ainda.</p>
+          <Vazio icon={TrendingUp} title="Nenhuma avaliação ainda">Depois da primeira consulta, suas medidas aparecem aqui.</Vazio>
         )}
       </Panel>
     </div>
@@ -78,6 +97,7 @@ export function ComprasScreen({ patient, diet, back }: Props) {
   const [text, setText] = useState('')
   const [filter, setFilter] = useState<Filter>('todos')
   const [picking, setPicking] = useState(false)
+  const [editando, setEditando] = useState<string>()
 
   function save(next: ShoppingItem[]) {
     if (saved) updatePatientLog(saved.id, { items: next })
@@ -169,10 +189,32 @@ export function ComprasScreen({ patient, diet, back }: Props) {
                 >
                   {item.done && <Check className="size-4" aria-hidden />}
                 </button>
-                <span className={`min-w-0 flex-1 text-sm ${item.done ? 'text-muted line-through' : 'font-semibold'}`}>
-                  {item.text}
-                  {item.from && <span className="block text-xs font-normal text-muted">{item.from}</span>}
-                </span>
+                {editando === item.id ? (
+                  <form
+                    className="min-w-0 flex-1"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      const novo = String(new FormData(event.currentTarget).get('texto') ?? '').trim()
+                      if (novo) save(items.map((i) => (i.id === item.id ? { ...i, text: novo } : i)))
+                      setEditando(undefined)
+                    }}
+                  >
+                    <input
+                      name="texto"
+                      defaultValue={item.text}
+                      aria-label={`Novo nome de ${item.text}`}
+                      ref={(el) => el?.focus()}
+                      onBlur={(e) => e.currentTarget.form?.requestSubmit()}
+                      onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), setEditando(undefined))}
+                      className={`${inputClass} h-9`}
+                    />
+                  </form>
+                ) : (
+                  <button type="button" onClick={() => setEditando(item.id)} title="Tocar para editar" className={`min-w-0 flex-1 cursor-text text-left text-sm ${item.done ? 'text-muted line-through' : 'font-semibold'}`}>
+                    {item.text}
+                    {item.from && <span className="block text-xs font-normal text-muted">{item.from}</span>}
+                  </button>
+                )}
                 <button type="button" onClick={() => save(items.filter((i) => i.id !== item.id))} aria-label={`Tirar ${item.text}`} className="cursor-pointer p-2 text-muted hover:text-danger">
                   <Trash2 className="size-4" aria-hidden />
                 </button>
@@ -180,20 +222,22 @@ export function ComprasScreen({ patient, diet, back }: Props) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">{items.length ? 'Nada neste filtro.' : 'Sua lista está vazia. Adicione itens acima ou a partir do seu plano.'}</p>
+          items.length ? (
+          <p className="text-sm text-muted">Nada neste filtro.</p>
+        ) : (
+          <Vazio icon={ShoppingBasket} title="Sua lista está vazia">Escreva um item acima ou toque em “Adicionar itens do meu plano”.</Vazio>
+        )
         )}
       </Panel>
 
       <Modal open={picking} onClose={() => setPicking(false)} title="Itens do meu plano" size="wide">
-        <p className="mb-3 text-sm text-muted">Toque no que quer comprar. As opções de cada refeição são alternativas: escolha as que vai usar na semana.</p>
+        <p className="mb-3 text-sm text-muted">Toque no que quer comprar. As opções de cada refeição são alternativas: escolha as que vai usar na semana. Depois dá para ajustar o nome na lista.</p>
         <div className="grid max-h-[60vh] gap-4 overflow-y-auto">
           {meals.map((meal) => (
             <div key={meal.id}>
               <p className="mb-1.5 font-bold text-brand-900">{meal.title}</p>
               <div className="flex flex-wrap gap-2">
-                {meal.groups
-                  .flatMap((group) => group.body.split('\n').map((line) => line.trim()))
-                  .filter((line) => line && line.length < 160)
+                {[...new Set(meal.groups.flatMap((group) => group.body.split('\n')).flatMap(itensDeCompra))]
                   .map((line, index) => {
                     const added = items.some((item) => item.text.toLowerCase() === line.toLowerCase())
                     return (
@@ -219,6 +263,8 @@ export function ComprasScreen({ patient, diet, back }: Props) {
 // Consultas: pedir horário, confirmar e cancelar
 // ============================================================
 
+const diasCurtos = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+
 const statusLabels: Record<AppointmentStatus, string> = { solicitada: 'Pedido enviado, aguardando a Carolyne', agendada: 'Agendada: confirme sua presença', confirmada: 'Confirmada', concluida: 'Realizada', cancelada: 'Cancelada' }
 
 export function ConsultasScreen({ patient, profile, back }: Props) {
@@ -232,6 +278,7 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
   const [picking, setPicking] = useState(false)
   const [slots, setSlots] = useState<Date[]>()
   const [chosen, setChosen] = useState<Date>()
+  const [diaEscolhido, setDiaEscolhido] = useState<string>()
   const [mode, setMode] = useState(agenda.modes[0] ?? 'presencial')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -240,6 +287,7 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
   async function openPicker() {
     setPicking(true)
     setChosen(undefined)
+    setDiaEscolhido(undefined)
     setSlots(undefined)
     try {
       const from = new Date()
@@ -273,17 +321,19 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
     const key = dayKey(slot)
     byDay.set(key, [...(byDay.get(key) ?? []), slot])
   }
+  // Abre no primeiro dia com horário livre.
+  const dia = diaEscolhido && byDay.has(diaEscolhido) ? diaEscolhido : [...byDay.keys()][0]
 
   return (
     <div className="grid gap-4">
       <SubHeader title="Minhas consultas" eyebrow="Agenda" onBack={back} />
 
       {upcoming.length > 0 ? (
-        upcoming.map((a) => {
+        upcoming.map((a, index) => {
           const canCancel = a.status === 'solicitada' || Date.parse(a.start) - now > agenda.cancelHours * 3600000
           return (
             <Panel key={a.id}>
-              <PanelTitle icon={CalendarDays} title={a.status === 'solicitada' ? 'Pedido de consulta' : 'Próximo encontro'} />
+              <PanelTitle icon={CalendarDays} title={a.status === 'solicitada' ? 'Pedido de consulta' : index === 0 || upcoming[index - 1].status === 'solicitada' ? 'Próximo encontro' : 'Depois'} />
               <p className="font-bold first-letter:uppercase">{formatDate(parseISO(a.start), "EEEE, d 'de' MMMM")} · {formatTime(a.start)}</p>
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
                 {a.mode === 'online' ? <Video className="size-4" aria-hidden /> : <MapPin className="size-4" aria-hidden />}
@@ -302,6 +352,7 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
                   </Button>
                 ) : (
                   <a href={whatsappLink(profile.phone ?? contact.phone, `Olá, ${profile.shortName}! Preciso falar sobre a consulta de ${formatDate(parseISO(a.start), "d 'de' MMMM 'às' HH:mm")}.`)} target="_blank" rel="noreferrer" className={buttonClass('ghost')}>
+                    <WhatsAppIcon className="size-4 text-[#128C4A] dark:text-[#25D366]" />
                     Falar sobre esta consulta
                   </a>
                 )}
@@ -312,7 +363,7 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
         })
       ) : (
         <Panel>
-          <p className="text-sm text-muted">Nenhuma consulta marcada.</p>
+          <Vazio icon={CalendarDays} title="Nenhuma consulta marcada">Peça um horário logo abaixo ou fale com a {profile.shortName}.</Vazio>
         </Panel>
       )}
 
@@ -332,7 +383,7 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
           ) : slots.length === 0 ? (
             <p className="text-sm text-muted">Não há horários livres nos próximos dias. Fale com a {profile.shortName} pelo WhatsApp.</p>
           ) : (
-            <div className="grid gap-3">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
               {agenda.modes.length > 1 && (
                 <div className="flex gap-2">
                   {agenda.modes.map((m) => (
@@ -342,20 +393,50 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
                   ))}
                 </div>
               )}
-              <div className="grid max-h-80 gap-3 overflow-y-auto">
-                {[...byDay.entries()].map(([day, list]) => (
-                  <div key={day}>
-                    <p className="mb-1.5 text-sm font-semibold first-letter:uppercase">{formatDate(parseISO(day), "EEEE, d 'de' MMMM")}</p>
-                    <div className="flex flex-wrap gap-2">
-                      {list.map((slot) => (
-                        <Chip key={slot.toISOString()} selected={chosen?.getTime() === slot.getTime()} onClick={() => setChosen(slot)}>
-                          {formatTime(slot)}
-                        </Chip>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+              <div>
+                <p className="mb-1.5 text-sm font-semibold">Escolha o dia</p>
+                <div role="group" aria-label="Dias com horário livre" className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
+                  {[...byDay.keys()].map((day) => {
+                    const data = parseISO(day)
+                    const marcado = dia === day
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        aria-pressed={marcado}
+                        aria-label={formatDate(data, "EEEE, d 'de' MMMM")}
+                        onClick={() => (setDiaEscolhido(day), setChosen(undefined))}
+                        className={`flex w-14 shrink-0 cursor-pointer snap-start flex-col items-center rounded-2xl py-2 ring-1 ring-inset ${marcado ? 'bg-fill text-white ring-fill' : 'ring-line hover:bg-brand-50'}`}
+                      >
+                        <span className={`text-[11px] font-semibold uppercase ${marcado ? 'text-white/80' : 'text-muted'}`}>{diasCurtos[data.getDay()]}</span>
+                        <span className="text-lg font-bold tabular-nums">{formatDate(data, 'd')}</span>
+                        <span className={`text-[11px] ${marcado ? 'text-white/80' : 'text-muted'}`}>{formatDate(data, 'MMM').replace('.', '')}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
+              {dia && (
+                <div>
+                  <p className="mb-1.5 text-sm font-semibold first-letter:uppercase">{formatDate(parseISO(dia), "EEEE, d 'de' MMMM")}</p>
+                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                    {(byDay.get(dia) ?? []).map((slot) => {
+                      const marcado = chosen?.getTime() === slot.getTime()
+                      return (
+                        <button
+                          key={slot.toISOString()}
+                          type="button"
+                          aria-pressed={marcado}
+                          onClick={() => setChosen(slot)}
+                          className={`h-10 cursor-pointer rounded-xl text-sm font-bold tabular-nums ring-1 ring-inset ${marcado ? 'bg-fill text-white ring-fill' : 'ring-line hover:bg-brand-50'}`}
+                        >
+                          {formatTime(slot)}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
               <Field label="Quer contar algo? (opcional)">
                 <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} className={inputClass} />
               </Field>
@@ -397,25 +478,36 @@ export function ConsultasScreen({ patient, profile, back }: Props) {
 // ============================================================
 
 const cycleSymptoms = ['Cólicas', 'Inchaço', 'Cansaço', 'Dor de cabeça', 'Alteração de apetite', 'Irritabilidade', 'Vontade de doce']
+// Na gestação os incômodos mais comuns são outros; os registros usam o mesmo formato (tipo "ciclo").
+const pregnancySymptoms = ['Enjoo', 'Vômito', 'Azia', 'Prisão de ventre', 'Inchaço', 'Cansaço', 'Aversão a algum alimento', 'Desejo por algum alimento']
 
 export function CicloScreen({ patient, profile, back }: Props) {
   const { patientLogs, addPatientLog } = useAppData()
   const status = latestOf(patientLogs, patient.id, 'gestacao')
-  const pregnant = status?.data.pregnant ?? false
-  const [lastPeriod, setLastPeriod] = useState(status?.data.lastPeriod ?? '')
+  const momento = momentoDaPaciente(patient.record, patientLogs, patient.id)
+  // A resposta da própria paciente vale aqui; sem resposta, o que a nutricionista marcou.
+  const pregnant = status ? status.data.pregnant : momento?.tipo === 'gestante'
+  const porUltrassom = momento?.tipo === 'gestante' && momento.pelo === 'ultrassom' ? momento.dum : undefined
+  const [lastPeriod, setLastPeriod] = useState(status?.data.lastPeriod ?? (momento?.tipo === 'gestante' ? momento.dum : '') ?? '')
   const [symptoms, setSymptoms] = useState<string[]>([])
   const [menstruating, setMenstruating] = useState(false)
   const [note, setNote] = useState('')
   const [date, setDate] = useState(dayKey())
-  const history = logsOf(patientLogs, patient.id, 'ciclo').slice(0, 8)
-  const age = lastPeriod ? gestationalAge(lastPeriod) : undefined
+  const allCycleLogs = logsOf(patientLogs, patient.id, 'ciclo')
+  const history = allCycleLogs.slice(0, 8)
+  const age = gestacaoHoje(porUltrassom ?? (lastPeriod || undefined))
+  const ciclo = resumoDoCiclo(iniciosDeCiclo(allCycleLogs.filter((log) => log.data.menstruating).map((log) => log.date)))
+  const options = pregnant ? pregnancySymptoms : cycleSymptoms
 
-  const setPregnant = (value: boolean) => addPatientLog(patient.id, 'gestacao', dayKey(), { pregnant: value, lastPeriod: value ? lastPeriod || undefined : undefined })
+  const setPregnant = (value: boolean) => {
+    setSymptoms([])
+    addPatientLog(patient.id, 'gestacao', dayKey(), { pregnant: value, lastPeriod: value ? lastPeriod || undefined : undefined })
+  }
 
   function saveCycle(event: FormEvent) {
     event.preventDefault()
     if (!symptoms.length && !note.trim() && !menstruating) return void toast.info('Marque algo ou escreva uma observação.')
-    addPatientLog(patient.id, 'ciclo', date, { symptoms, note: note.trim() || undefined, menstruating })
+    addPatientLog(patient.id, 'ciclo', date, { symptoms, note: note.trim() || undefined, menstruating: pregnant ? false : menstruating })
     toast.success('Registro salvo')
     setSymptoms([])
     setNote('')
@@ -444,62 +536,99 @@ export function CicloScreen({ patient, profile, back }: Props) {
       {pregnant ? (
         <Panel>
           <PanelTitle title="Datação da gestação" />
-          <Field label="Data da última menstruação (DUM)">
-            <input type="date" value={lastPeriod} max={dayKey()} onChange={(e) => setLastPeriod(e.target.value)} className={inputClass} />
-          </Field>
-          <div className="mt-4 grid grid-cols-2 gap-3 text-center">
+          {porUltrassom ? (
+            <p className="text-sm text-muted">Calculada pelo ultrassom que a {profile.shortName} registrou na sua ficha.</p>
+          ) : (
+            <Field label="Data da última menstruação (DUM)">
+              <input type="date" value={lastPeriod} max={dayKey()} onChange={(e) => setLastPeriod(e.target.value)} className={inputClass} />
+            </Field>
+          )}
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-2xl bg-brand-50 p-3">
-              <p className="text-xs font-bold text-muted uppercase">Idade gestacional</p>
+              <p className="text-[11px] font-bold text-muted uppercase">Semanas</p>
               <p className="mt-1 font-display text-2xl text-brand-900">{age ? `${age.weeks}s ${age.days}d` : '—'}</p>
             </div>
             <div className="rounded-2xl bg-brand-50 p-3">
-              <p className="text-xs font-bold text-muted uppercase">Data provável do parto</p>
-              <p className="mt-1 font-display text-2xl text-brand-900">{age ? formatShortDate(age.dueDate) : '—'}</p>
+              <p className="text-[11px] font-bold text-muted uppercase">Trimestre</p>
+              <p className="mt-1 font-display text-2xl text-brand-900">{age ? `${age.trimestre}º` : '—'}</p>
+            </div>
+            <div className="rounded-2xl bg-brand-50 p-3">
+              <p className="text-[11px] font-bold text-muted uppercase">Parto previsto</p>
+              {/* Dia e mês grandes, ano embaixo: a data inteira não cabe na caixa no celular. */}
+              <p className="mt-1 font-display text-2xl text-brand-900">{age ? formatDate(age.dueDate, 'dd/MM') : '—'}</p>
+              {age && <p className="text-xs text-muted">{formatDate(age.dueDate, 'yyyy')}</p>}
             </div>
           </div>
-          {lastPeriod && !age && <p className="mt-2 text-sm text-danger">Confira a data: ela precisa estar nos últimos 10 meses.</p>}
-          <Button
-            className="mt-4 w-full"
-            disabled={!age || lastPeriod === status?.data.lastPeriod}
-            onClick={() => {
-              addPatientLog(patient.id, 'gestacao', dayKey(), { pregnant: true, lastPeriod })
-              toast.success('Data salva')
-            }}
-          >
-            Salvar data
-          </Button>
-          <p className="mt-3 text-xs text-muted">O cálculo pela DUM (DUM + 280 dias) é uma estimativa. A datação é revisada no acompanhamento, com o ultrassom quando houver.</p>
+          {!porUltrassom && (
+            <>
+              {lastPeriod && !age && <p className="mt-2 text-sm text-danger">Confira a data: ela precisa estar nos últimos 10 meses.</p>}
+              <Button
+                className="mt-4 w-full"
+                disabled={!age || lastPeriod === status?.data.lastPeriod}
+                onClick={() => {
+                  addPatientLog(patient.id, 'gestacao', dayKey(), { pregnant: true, lastPeriod })
+                  toast.success('Data salva')
+                }}
+              >
+                Salvar data
+              </Button>
+              <p className="mt-3 text-xs text-muted">O cálculo pela DUM (DUM + 280 dias) é uma estimativa. A datação é revisada no acompanhamento, com o ultrassom quando houver.</p>
+            </>
+          )}
         </Panel>
       ) : (
-        <Panel>
-          <PanelTitle title="Como você está hoje?" />
-          <form onSubmit={saveCycle} className="grid gap-3">
-            <Field label="Data">
-              <input type="date" value={date} max={dayKey()} onChange={(e) => setDate(e.target.value)} className={inputClass} />
-            </Field>
+        ciclo.ultimoInicio && (
+          <Panel>
+            <PanelTitle title="Seu ciclo" />
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-2xl bg-brand-50 p-3">
+                <p className="text-[11px] font-bold text-muted uppercase">Última menstruação</p>
+                <p className="mt-1 font-display text-2xl text-brand-900">{formatShortDate(ciclo.ultimoInicio)}</p>
+              </div>
+              <div className="rounded-2xl bg-brand-50 p-3">
+                <p className="text-[11px] font-bold text-muted uppercase">Duração média</p>
+                <p className="mt-1 font-display text-2xl text-brand-900">{ciclo.media ? `${ciclo.media} dias` : '—'}</p>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              {ciclo.media
+                ? `Pelos ${ciclo.ciclosContados} ${ciclo.ciclosContados === 1 ? 'ciclo registrado' : 'últimos ciclos registrados'}. Marque "Estou menstruada" nos dias da menstruação para a conta ficar certa.`
+                : 'Marque "Estou menstruada" nos dias da menstruação. Com dois ciclos registrados, aparece a duração média.'}
+            </p>
+          </Panel>
+        )
+      )}
+
+      <Panel>
+        <PanelTitle title="Como você está hoje?" />
+        <form onSubmit={saveCycle} className="grid gap-3">
+          <Field label="Data">
+            <input type="date" value={date} max={dayKey()} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+          </Field>
+          {!pregnant && (
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
               <input type="checkbox" checked={menstruating} onChange={(e) => setMenstruating(e.target.checked)} className="size-4.5 accent-fill" />
               Estou menstruada
             </label>
-            <div>
-              <p className="mb-2 text-sm font-semibold">O que você percebeu?</p>
-              <div className="flex flex-wrap gap-2">
-                {cycleSymptoms.map((symptom) => (
-                  <Chip key={symptom} selected={symptoms.includes(symptom)} onClick={() => setSymptoms((list) => (list.includes(symptom) ? list.filter((s) => s !== symptom) : [...list, symptom]))}>
-                    {symptom}
-                  </Chip>
-                ))}
-              </div>
+          )}
+          <div>
+            <p className="mb-2 text-sm font-semibold">O que você percebeu?</p>
+            <div className="flex flex-wrap gap-2">
+              {options.map((symptom) => (
+                <Chip key={symptom} selected={symptoms.includes(symptom)} onClick={() => setSymptoms((list) => (list.includes(symptom) ? list.filter((s) => s !== symptom) : [...list, symptom]))}>
+                  {symptom}
+                </Chip>
+              ))}
             </div>
-            <Field label="Observações (opcional)">
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={textareaClass} />
-            </Field>
-            <Button type="submit">Salvar registro</Button>
-          </form>
-        </Panel>
-      )}
+          </div>
+          <Field label={pregnant ? 'Observações (opcional, ex.: qual alimento enjoou)' : 'Observações (opcional)'}>
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className={textareaClass} />
+          </Field>
+          <Button type="submit">Salvar registro</Button>
+        </form>
+      </Panel>
 
-      {!pregnant && history.length > 0 && (
+      {history.length > 0 && (
         <Panel>
           <PanelTitle title="Registros recentes" />
           <ul className="divide-y divide-line text-sm">
@@ -548,21 +677,30 @@ export function IntestinoScreen({ patient, back }: Props) {
       </SubHeader>
       <Panel>
         <PanelTitle title="Como foi o seu funcionamento intestinal?" />
-        <p className="mb-2 text-sm text-muted">Escala de Bristol</p>
-        <div className="grid grid-cols-7 gap-1.5">
-          {[1, 2, 3, 4, 5, 6, 7].map((type) => (
-            <button
-              key={type}
-              type="button"
-              aria-pressed={bristol === type}
-              onClick={() => setBristol(bristol === type ? undefined : type)}
-              className={`h-11 cursor-pointer rounded-xl font-bold ring-1 ring-inset ${bristol === type ? 'bg-brand-700 text-white ring-brand-700 dark:text-canvas' : 'ring-line hover:bg-brand-50'}`}
-            >
-              {type}
-            </button>
-          ))}
+        <p className="mb-2 text-sm text-muted">Escolha a figura que mais parece com o de hoje (escala de Bristol).</p>
+        <div className="grid gap-1.5">
+          {bristolTypes.map(({ type, image }) => {
+            const marcado = bristol === type
+            return (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={marcado}
+                onClick={() => setBristol(marcado ? undefined : type)}
+                className={`flex cursor-pointer items-center gap-3 rounded-2xl p-2 pr-3 text-left ring-1 transition-colors ring-inset ${marcado ? 'bg-brand-50 ring-2 ring-brand-700' : 'ring-line hover:bg-brand-50'}`}
+              >
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-canvas">
+                  <img src={asset(image)} alt="" className="size-10 object-contain" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold">Tipo {type}</span>
+                  <span className="block text-xs text-muted">{bristolInfo[type]?.description}</span>
+                </span>
+                {marcado && <Check className="size-5 shrink-0 text-brand-700" aria-hidden />}
+              </button>
+            )
+          })}
         </div>
-        {bristol && <p className="mt-2 text-sm text-muted">Tipo {bristol}: {bristolInfo[bristol]?.description}</p>}
         <p className="mt-4 mb-2 text-sm font-semibold">Percebeu algum sintoma?</p>
         <div className="flex flex-wrap gap-2">
           {gutSymptoms.map((symptom) => (
@@ -613,6 +751,7 @@ export function ContatoScreen({ patient, profile, back }: Props) {
         as="paciente"
         otherName={`a ${profile.shortName}`}
         heightClass="h-[calc(100dvh-24rem)] min-h-64"
+        sugestoes={['Posso trocar um alimento do plano?', 'Tenho uma dúvida sobre a consulta', 'Comi fora do plano hoje']}
         empty={
           <>
             <p className="font-semibold text-ink">Fale com a {profile.shortName} por aqui</p>
@@ -621,8 +760,8 @@ export function ContatoScreen({ patient, profile, back }: Props) {
         }
       />
       <a href={whatsapp} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-3xl bg-surface p-3.5 shadow-card ring-1 ring-line ring-inset">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#25D366]/15 text-[#128C4A]">
-          <MessageCircle className="size-5" aria-hidden />
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#25D366]/15 text-[#128C4A] dark:text-[#25D366]">
+          <WhatsAppIcon className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold">Prefere o WhatsApp?</span>
@@ -768,7 +907,7 @@ export function MateriaisScreen({ profile, back }: Props) {
       </SubHeader>
       {list.length === 0 && (
         <Panel>
-          <p className="text-sm text-muted">Nenhum material publicado ainda.</p>
+          <Vazio icon={BookOpen} title="Nenhum material ainda">Quando a {profile.shortName} publicar receitas e guias, eles aparecem aqui.</Vazio>
         </Panel>
       )}
       {list.map((m) => (
@@ -840,7 +979,7 @@ export function PagamentosScreen({ patient, back }: Props) {
             })}
           </ul>
         ) : (
-          <p className="text-sm text-muted">Nenhum lançamento.</p>
+          <Vazio icon={Wallet} title="Nenhum pagamento registrado">Suas consultas pagas e os recibos aparecem aqui.</Vazio>
         )}
       </Panel>
     </div>

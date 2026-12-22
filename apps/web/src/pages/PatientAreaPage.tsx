@@ -42,6 +42,8 @@ export function PatientAreaPage() {
   const requested = searchParams.get('aba') ?? 'inicio'
   const screen = (aliases[requested] ?? (screens.has(requested) ? requested : 'inicio')) as Screen
   const go = (next: Screen) => setSearchParams(next === 'inicio' ? {} : { aba: next })
+  // Tocar na aba Diário já oferece a câmera ou a galeria (components/diary/NovaRefeicao.tsx).
+  const goTab = (next: MainScreen) => (next === 'diario' ? setSearchParams({ aba: 'diario', registrar: '1' }) : go(next))
   const back = () => go('mais')
 
   useEffect(() => {
@@ -86,7 +88,7 @@ export function PatientAreaPage() {
 
   return (
     <div className="min-h-dvh overflow-x-clip pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-20 border-b border-line/60 bg-canvas/85 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-line/60 bg-canvas/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-2.5">
           <button type="button" onClick={() => go('inicio')} className="flex min-w-0 cursor-pointer items-center gap-2.5">
             <img src={asset('/marca/logo.png')} alt="" className="h-9 w-auto shrink-0" />
@@ -136,12 +138,19 @@ export function PatientAreaPage() {
               <button
                 type="button"
                 aria-current={active === id ? 'page' : undefined}
-                onClick={() => go(id)}
+                onClick={() => goTab(id)}
                 className={`flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${active === id ? 'text-brand-900' : 'text-muted hover:text-ink'}`}
               >
-                <span className={`inline-flex h-7 w-12 items-center justify-center rounded-full ${active === id ? 'bg-brand-100' : ''}`}>
-                  <Icon className="size-5" aria-hidden />
-                </span>
+                {id === 'diario' ? (
+                  // O Diário fica no centro, em destaque: é o atalho para a câmera.
+                  <span className={`-mt-7 mb-0.5 inline-flex size-14 items-center justify-center rounded-full bg-linear-135 from-fill to-fill-hover text-white shadow-card ring-4 ring-surface transition-transform active:scale-95 ${active === id ? 'scale-105' : ''}`}>
+                    <Icon className="size-6" aria-hidden />
+                  </span>
+                ) : (
+                  <span className={`inline-flex h-7 w-12 items-center justify-center rounded-full transition-colors ${active === id ? 'bg-brand-100' : ''}`}>
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                )}
                 {label}
               </button>
             </li>

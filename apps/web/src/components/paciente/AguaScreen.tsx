@@ -133,7 +133,7 @@ export function AguaScreen({ patient, profile, diet }: PatientScreenProps) {
             <Minus className="size-4" aria-hidden />
             Retirar
           </button>
-          <button type="button" onClick={adicionar} className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-brand-700 font-semibold text-white hover:bg-brand-800">
+          <button type="button" onClick={adicionar} className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-fill font-semibold text-white hover:bg-fill-hover">
             <Plus className="size-4" aria-hidden />
             Adicionar
           </button>
@@ -190,7 +190,7 @@ export function AguaScreen({ patient, profile, diet }: PatientScreenProps) {
         <div className="-mx-2 max-h-[60dvh] overflow-y-auto overscroll-contain px-2">
           <ListaDeRegistros registros={registros} apagar={deletePatientLog} />
         </div>
-        <button type="button" onClick={() => setTodos(false)} className="mt-4 h-11 w-full cursor-pointer rounded-xl bg-brand-700 font-semibold text-white">
+        <button type="button" onClick={() => setTodos(false)} className="mt-4 h-11 w-full cursor-pointer rounded-xl bg-fill font-semibold text-white">
           Fechar
         </button>
       </Modal>
@@ -269,7 +269,7 @@ function MetaPanel({ recomendada, minha, salvar }: { recomendada?: { ml: number;
             <input id="minha-meta" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} placeholder={recomendada ? (recomendada.ml / 1000).toLocaleString('pt-BR') : 'Ex.: 2,5'} className={`${inputClass} pr-8`} />
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted">L</span>
           </div>
-          <button type="submit" disabled={!valido || ml === minha} className="h-11 shrink-0 cursor-pointer rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white disabled:opacity-40">
+          <button type="submit" disabled={!valido || ml === minha} className="h-11 shrink-0 cursor-pointer rounded-xl bg-fill px-4 text-sm font-semibold text-white disabled:opacity-40">
             Salvar
           </button>
         </div>

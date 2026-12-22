@@ -2,7 +2,7 @@ import { defaultAgenda } from '@nutri/nucleo/paciente'
 import type { Account, AgendaSettings, Appointment, FinanceEntry, FoodItem, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, SectionTemplate, SiteSettings, ChatMessage } from '@nutri/nucleo/types'
 import { DEFAULT_NUTRITIONIST_ID, seedAccounts } from './accounts'
 import { seedFoods } from './foods'
-import { seedAppointments, seedMealLogs, seedPatientLogs, seedPatients, seedPlans, seedSectionTemplates } from './mock'
+import { seedAppointments, seedEntries, seedMaterials, seedMealLogs, seedPatientLogs, seedPatients, seedPlans, seedSectionTemplates } from './mock'
 
 // Camada única de leitura e gravação no navegador. Tudo o que o site guarda passa por aqui:
 // os dados do painel, a sessão, o tema e a aparência. O que vem do armazenamento é conferido
@@ -67,6 +67,65 @@ export function removeItem(key: string) {
   }
 }
 
+// ============================================================
+// "Manter conectado" (tela de login)
+// Marcado (padrão): a sessão fica guardada no aparelho até a pessoa sair.
+// Desmarcado: a sessão fica só na memória desta aba ou desta abertura do app e termina ao fechá-la.
+// ============================================================
+
+const MANTER_KEY = 'painel-carolyne-manter-conectado'
+
+function guardaDaAba() {
+  try {
+    return sessionStorage
+  } catch {
+    return null
+  }
+}
+
+/** Lê primeiro a sessão da aba (login sem "manter conectado") e depois a do aparelho. */
+export function readSessionItem(key: string) {
+  try {
+    return guardaDaAba()?.getItem(key) ?? readItem(key)
+  } catch {
+    return readItem(key)
+  }
+}
+
+export const manterConectado = () => readItem(MANTER_KEY) !== 'nao'
+
+export function definirManterConectado(manter: boolean) {
+  if (manter) removeItem(MANTER_KEY)
+  else writeItem(MANTER_KEY, 'nao')
+}
+
+/** Grava a sessão no aparelho ou só na aba, conforme o "manter conectado", e apaga a cópia do outro lugar. */
+export function writeSessionItem(key: string, value: string) {
+  try {
+    if (manterConectado()) {
+      guardaDaAba()?.removeItem(key)
+      writeItem(key, value)
+    } else {
+      guardaDaAba()?.setItem(key, value)
+      removeItem(key)
+    }
+  } catch {
+    writeItem(key, value)
+  }
+}
+
+export function removeSessionItem(key: string) {
+  removeItem(key)
+  try {
+    guardaDaAba()?.removeItem(key)
+  } catch {
+    // Sem armazenamento da aba não há o que apagar.
+  }
+}
+
+/** Onde o Supabase guarda a sessão (opção `auth.storage` do cliente). */
+export const sessaoDoSupabase = { getItem: readSessionItem, setItem: writeSessionItem, removeItem: removeSessionItem }
+
 /** Avisa quando outra aba muda a mesma chave. Devolve a função que para de ouvir. */
 export function onOtherTabChange(key: string, listener: (value: string | null) => void) {
   const handle = (event: StorageEvent) => event.key === key && listener(event.newValue)
@@ -126,8 +185,8 @@ export function normalizeState(raw: unknown): { state: State; dropped: number } 
   const logKinds = ['agua', 'refeicao', 'compras', 'ciclo', 'gestacao', 'intestino']
   const patientLogs = listOf<PatientLog>(data.patientLogs, seedPatientLogs, (l) => isText(l.id) && isText(l.patientId) && isText(l.date) && isText(l.createdAt) && logKinds.includes(l.kind as string) && isItem(l.data))
   const documents = listOf<PatientDocument>(data.documents, () => [], (d) => isText(d.id) && isText(d.patientId) && isText(d.name) && isText(d.path))
-  const materials = listOf<Material>(data.materials, () => [], (m) => isText(m.id) && isText(m.title))
-  const entries = listOf<FinanceEntry>(data.entries, () => [], (e) => isText(e.id) && isText(e.description) && typeof e.amountCents === 'number' && isText(e.dueDate))
+  const materials = listOf<Material>(data.materials, seedMaterials, (m) => isText(m.id) && isText(m.title))
+  const entries = listOf<FinanceEntry>(data.entries, seedEntries, (e) => isText(e.id) && isText(e.description) && typeof e.amountCents === 'number' && isText(e.dueDate))
   const messages = listOf<ChatMessage>(data.messages, () => [], (m) => isText(m.id) && isText(m.patientId) && isText(m.text) && isText(m.createdAt) && (m.author === 'paciente' || m.author === 'nutricionista'))
   const accounts = listOf<Account>(data.accounts, seedAccounts, (a) => isText(a.id) && isText(a.email) && isText(a.password) && roles.includes(a.role as string))
 

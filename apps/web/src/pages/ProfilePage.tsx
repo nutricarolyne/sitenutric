@@ -1,10 +1,12 @@
-import { Save } from 'lucide-react'
+import { KeyRound, Save } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Field, inputClass } from '../components/ui/Field'
 import { PageHeader } from '../components/ui/PageHeader'
 import { useAuth } from '../data/auth'
+import { conectado } from '../data/nuvem'
 import { profileOf, signature } from '../data/profile'
 import { useAppData } from '../data/store'
 
@@ -48,6 +50,12 @@ export function ProfilePage() {
             <div className="sm:col-span-2">
               <p className="text-sm font-semibold">E-mail de acesso</p>
               <p className="mt-1 text-sm text-muted">{account.email}. Para trocar, fale com a administração do site.</p>
+              {conectado && (
+                <Link to="/nova-senha" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
+                  <KeyRound className="size-4" aria-hidden />
+                  Trocar minha senha
+                </Link>
+              )}
             </div>
             <div className="sm:col-span-2">
               <Button type="submit" disabled={!changed}>

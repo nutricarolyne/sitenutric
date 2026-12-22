@@ -58,7 +58,7 @@ export function MessagesPage() {
                             {ultima!.author === 'nutricionista' ? 'Você: ' : ''}
                             {ultima!.text}
                           </span>
-                          {naoLidas > 0 && <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">{naoLidas}</span>}
+                          {naoLidas > 0 && <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-fill text-[10px] font-bold text-white">{naoLidas}</span>}
                         </span>
                       </span>
                     </button>

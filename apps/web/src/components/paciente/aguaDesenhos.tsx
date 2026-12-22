@@ -29,9 +29,9 @@ function Gradientes({ id }: { id: string }) {
         <stop offset="1" stopColor="#4fa3d9" />
       </linearGradient>
       <linearGradient id={`${id}-vidro`} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#eef8fd" />
-        <stop offset=".5" stopColor="#ffffff" />
-        <stop offset="1" stopColor="#e3f1fa" />
+        <stop offset="0" style={{ stopColor: 'var(--vidro-1)' }} />
+        <stop offset=".5" style={{ stopColor: 'var(--vidro-2)' }} />
+        <stop offset="1" style={{ stopColor: 'var(--vidro-3)' }} />
       </linearGradient>
     </defs>
   )
@@ -55,7 +55,7 @@ export function DesenhoRecipiente({ tipo, nivel = 0.62, className = '' }: { tipo
         <rect x={tipo === 'garrafa' ? 16.5 : 15.5} y={f.topo + 2} width="2.4" height={f.fundo - f.topo - 6} rx="1.2" fill="#ffffff" opacity=".7" />
       </g>
       <path d={f.corpo} stroke="#8fbfdd" strokeWidth="1.4" strokeLinejoin="round" />
-      {f.borda && <ellipse cx={f.borda[0]} cy={f.borda[1]} rx={f.borda[2]} ry="1.6" fill="#f4fbff" stroke="#8fbfdd" strokeWidth="1.2" />}
+      {f.borda && <ellipse cx={f.borda[0]} cy={f.borda[1]} rx={f.borda[2]} ry="1.6" style={{ fill: 'var(--vidro-borda)' }} stroke="#8fbfdd" strokeWidth="1.2" />}
       {tipo === 'garrafa' && (
         <>
           <rect x="18.5" y="3.5" width="11" height="6.5" rx="2" fill="#a14d5a" />
@@ -94,7 +94,7 @@ export function CopoDoDia({ nivel, className = '' }: { nivel: number; className?
         <rect x="28" y="20" width="6" height="84" rx="3" fill="#ffffff" opacity=".55" transform="rotate(-5 31 62)" />
       </g>
       <path d={corpo} stroke="#8fbfdd" strokeWidth="2.4" strokeLinejoin="round" />
-      <ellipse cx="60" cy="10" rx="48" ry="4" fill="#f4fbff" stroke="#8fbfdd" strokeWidth="2.2" />
+      <ellipse cx="60" cy="10" rx="48" ry="4" style={{ fill: 'var(--vidro-borda)' }} stroke="#8fbfdd" strokeWidth="2.2" />
     </svg>
   )
 }

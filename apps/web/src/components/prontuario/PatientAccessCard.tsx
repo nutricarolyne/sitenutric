@@ -1,6 +1,6 @@
 import { whatsappLink } from '@nutri/nucleo/whatsapp'
 import type { Patient } from '@nutri/nucleo/types'
-import { Copy, KeyRound, MessageCircle, Send, Trash2 } from 'lucide-react'
+import { Copy, KeyRound, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { conectado, criarConvite, linkDoSite, mensagemDeErro } from '../../data/nuvem'
@@ -10,6 +10,7 @@ import { Button } from '../ui/Button'
 import { SectionCard } from '../ui/Card'
 import { useConfirm } from '../ui/ConfirmDialog'
 import { Field, inputClass } from '../ui/Field'
+import { WhatsAppIcon } from '../ui/WhatsAppIcon'
 
 export function PatientAccessCard({ patient }: { patient: Patient }) {
   return conectado ? <InviteAccessCard patient={patient} /> : <LocalAccessCard patient={patient} />
@@ -77,7 +78,7 @@ function InviteAccessCard({ patient }: { patient: Patient }) {
                   </Button>
                   {patient.phone && (
                     <a href={whatsappLink(patient.phone, message)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-brand-700 hover:underline">
-                      <MessageCircle className="size-3.5" aria-hidden />
+                      <WhatsAppIcon className="size-3.5" />
                       Enviar pelo WhatsApp
                     </a>
                   )}

@@ -313,6 +313,8 @@ export interface AgendaSettings {
   modes: AppointmentMode[]
   /** Dias sem atendimento (yyyy-MM-dd). */
   blocked: string[]
+  /** Atende nos feriados nacionais. Sem marcar, os feriados ficam fechados. */
+  openOnHolidays?: boolean
 }
 
 /** Mensagem do chat entre a paciente e a nutricionista. */

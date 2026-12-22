@@ -4,7 +4,7 @@ import { antropoSections } from '@nutri/nucleo/metodologia/antropometria'
 import { bodyIndexes, parseNumber } from '@nutri/nucleo/rules'
 import { formatNumber } from '@nutri/nucleo/text'
 import type { Patient } from '@nutri/nucleo/types'
-import { Plus, Trash2 } from 'lucide-react'
+import { Baby, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useAppData } from '../../data/store'
@@ -14,12 +14,14 @@ import { useConfirm } from '../ui/ConfirmDialog'
 import { EmptyState } from '../ui/EmptyState'
 import { Field, textareaClass } from '../ui/Field'
 import { BioimpedanceResult } from './BioimpedanceResult'
+import { useMomento } from './Gestacao'
 
 const cellClass = 'h-9 w-20 rounded-lg border border-line bg-surface px-2 text-right text-sm tabular-nums'
-const stickyCell = 'sticky left-0 z-10 bg-surface px-5 py-1.5 text-left whitespace-nowrap md:px-6'
+const stickyCell = 'sticky left-0 z-10 bg-surface px-4 py-1.5 text-left sm:px-5 md:px-6 lg:whitespace-nowrap'
 
 export function AnthropometryTab({ patient }: { patient: Patient }) {
   const { updatePatient, setRecordField } = useAppData()
+  const gestante = useMomento(patient)?.tipo === 'gestante'
   const confirm = useConfirm()
   const [selectedId, setSelectedId] = useState<string>()
   const evaluations = [...patient.measurements].sort((a, b) => a.date.localeCompare(b.date))
@@ -44,6 +46,15 @@ export function AnthropometryTab({ patient }: { patient: Patient }) {
   return (
     // minmax(0,1fr): a tabela rola por dentro em vez de alargar a página no celular.
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+      {gestante && (
+        <p className="flex gap-3 rounded-3xl bg-warn-soft p-4 text-sm text-warn md:px-6">
+          <Baby className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>
+            <span className="font-bold">Paciente gestante. </span>
+            A bioimpedância não é indicada na gestação e o IMC comum não se aplica. Acompanhe pelo peso, pelas circunferências e pelo ganho de peso na aba Mulher.
+          </span>
+        </p>
+      )}
       {selected && (
         <SectionCard
           title="Resultado da bioimpedância"

@@ -25,10 +25,10 @@ export const sideCountClass = 'inline-flex min-w-5 items-center justify-center r
 
 /** Barra do topo: fica presa ao rolar, com fundo translúcido. */
 export const topbarClass =
-  'sticky top-0 z-20 -mx-4 mb-6 flex items-center justify-between gap-4 border-b border-line/60 bg-canvas/85 px-4 py-3 backdrop-blur-md md:-mx-8 md:px-8'
+  'sticky top-0 z-20 -mx-4 mb-6 flex items-center justify-between gap-4 border-b border-line/60 bg-canvas/85 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 backdrop-blur-md md:-mx-8 md:px-8'
 
 /** Barra de baixo do celular. */
-export const mobileNavClass = 'fixed inset-x-0 bottom-0 z-20 grid border-t border-line/70 bg-surface/95 px-1 pt-1.5 pb-2 backdrop-blur-md md:hidden'
+export const mobileNavClass = 'barra-inferior fixed inset-x-0 bottom-0 z-20 grid border-t border-line/70 bg-surface/95 px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden'
 
 /** Item da barra do celular: o ativo ganha uma pílula atrás do ícone. */
 export function mobileLinkClass(isActive: boolean) {

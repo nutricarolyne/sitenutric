@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* As classes dark: seguem o botão de sol e lua (data-theme no <html>), e não só o tema do celular. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /* Tokens do tema: as cores vêm do papel timbrado da Carolyne. Mude aqui para ajustar o site inteiro. */
 @theme {
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
@@ -64,10 +67,22 @@ body {
   outline-offset: 2px;
 }
 
+/* Vidro do copo de água (aguaDesenhos.tsx): claro no tema claro, escuro no escuro. */
+:root {
+  --vidro-1: #eef8fd;
+  --vidro-2: #ffffff;
+  --vidro-3: #e3f1fa;
+  --vidro-borda: #f4fbff;
+}
+
 /* Tema escuro só na tela: a impressão continua clara. */
 @media screen {
   html[data-theme='dark'] {
     color-scheme: dark;
+    --vidro-1: #1b2a33;
+    --vidro-2: #263843;
+    --vidro-3: #18252d;
+    --vidro-borda: #2b3f4b;
 
     --color-canvas: #1d1517;
     --color-surface: #281d20;

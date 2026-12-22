@@ -36,7 +36,7 @@ export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps)
         <div className="relative">
           <p className="text-xs font-bold tracking-[0.14em] text-white/75 uppercase">Seu acompanhamento</p>
           <p className="mt-2 font-display text-2xl">Um espaço para cuidar de você, no seu ritmo.</p>
-          <button type="button" onClick={() => go('plano')} className="mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-brand-900">
+          <button type="button" onClick={() => go('plano')} className="mt-4 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-fill">
             {diet ? 'Acessar meu plano' : 'Ver meu plano'}
             <ArrowRight className="size-4" aria-hidden />
           </button>
@@ -122,7 +122,7 @@ export function InicioScreen({ patient, profile, diet, go }: PatientScreenProps)
         </button>
         <button type="button" onClick={() => go('contato')} className="relative cursor-pointer rounded-3xl bg-surface p-4 text-left shadow-card ring-1 ring-line ring-inset">
           <MessageCircle className="size-6 text-brand-700" aria-hidden />
-          {naoLidas > 0 && <span className="absolute top-3 right-3 flex size-6 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white" aria-label={`${naoLidas} mensagens novas`}>{naoLidas}</span>}
+          {naoLidas > 0 && <span className="absolute top-3 right-3 flex size-6 items-center justify-center rounded-full bg-fill text-xs font-bold text-white" aria-label={`${naoLidas} mensagens novas`}>{naoLidas}</span>}
           <p className="mt-2 text-xs font-bold tracking-wide text-muted uppercase">Mensagens</p>
           <p className="font-bold">Falar com a {profile.shortName}</p>
           <p className="text-xs text-muted">{naoLidas ? 'Você tem resposta nova.' : 'Pelo chat do app.'}</p>

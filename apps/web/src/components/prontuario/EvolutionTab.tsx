@@ -5,7 +5,8 @@ import { EvolutionChart } from '../patients/EvolutionChart'
 import { SectionCard } from '../ui/Card'
 import { EmptyState } from '../ui/EmptyState'
 
-const series = [
+/** Medidas com gráfico de evolução (também usadas na área da paciente). */
+export const series = [
   { key: 'peso', title: 'Evolução do peso', unit: 'kg' },
   { key: 'gordura', title: 'Evolução do % de gordura', unit: '%' },
   { key: 'musculo', title: 'Evolução do % de massa magra', unit: '%' },

@@ -1,5 +1,6 @@
 // Regras da área da paciente: meta de água vinda do plano, idade gestacional e resumo do dia.
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { feriadoEm } from './feriados'
 import type { AgendaSettings, MealPlan, PatientLog, PatientLogData, PatientLogKind } from './types'
 
 /** Dia de hoje no formato dos registros (yyyy-MM-dd, horário do aparelho). */
@@ -80,7 +81,7 @@ const minutes = (hhmm: string) => {
 
 /**
  * Horários que a paciente pode pedir: dentro dos dias e do horário de atendimento, com a antecedência
- * mínima, fora dos dias bloqueados e sem bater com horários ocupados. O servidor confere tudo de novo.
+ * mínima, fora dos dias bloqueados e dos feriados nacionais (se ela não abriu) e sem bater com horários ocupados. O servidor confere tudo de novo.
  */
 export function freeSlots(settings: AgendaSettings, busy: { start: Date; end: Date }[], now = new Date()) {
   const slots: Date[] = []
@@ -89,7 +90,9 @@ export function freeSlots(settings: AgendaSettings, busy: { start: Date; end: Da
   const endMin = minutes(settings.end)
   for (let d = 0; d <= settings.daysAhead; d++) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d)
-    if (!settings.days.includes(day.getDay()) || settings.blocked.includes(dayKey(day))) continue
+    const key = dayKey(day)
+    if (!settings.days.includes(day.getDay()) || settings.blocked.includes(key)) continue
+    if (!settings.openOnHolidays && feriadoEm(key)) continue
     for (let m = startMin; m + settings.durationMin <= endMin; m += settings.durationMin) {
       const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(m / 60), m % 60)
       const end = new Date(start.getTime() + settings.durationMin * 60_000)

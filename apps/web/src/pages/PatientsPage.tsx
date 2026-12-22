@@ -84,14 +84,14 @@ export function PatientsPage() {
             className="h-11 w-full rounded-xl bg-surface pr-4 pl-10 text-sm shadow-card placeholder:text-muted"
           />
         </div>
-        <div role="group" aria-label="Filtrar por situação" className="flex rounded-xl bg-surface p-1 shadow-card">
+        <div role="group" aria-label="Filtrar por situação" className="grid w-full grid-cols-4 rounded-xl bg-surface p-1 shadow-card sm:flex sm:w-auto">
           {filters.map(({ value, label }) => (
             <button
               key={value}
               type="button"
               aria-pressed={statusFilter === value}
               onClick={() => setStatusFilter(value)}
-              className={`h-9 cursor-pointer rounded-lg px-4 text-sm font-semibold transition-colors ${
+              className={`h-9 cursor-pointer rounded-lg px-1 text-[13px] font-semibold whitespace-nowrap transition-colors sm:px-4 sm:text-sm ${
                 statusFilter === value ? 'bg-fill text-white' : 'text-muted hover:text-ink'
               }`}
             >
