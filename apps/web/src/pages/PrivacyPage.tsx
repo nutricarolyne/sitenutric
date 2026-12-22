@@ -5,11 +5,20 @@ import { contact } from '../config/site'
 // Política de privacidade (rascunho de 30/11/2026, a revisar pela Carolyne e, se possível, por advogado).
 // Descreve só o que o site faz de fato. Ao mudar serviços ou dados coletados, atualizar aqui e a data.
 export const PRIVACY_PATH = '/privacidade'
-const ATUALIZADA_EM = '1º de dezembro de 2026'
+export const PRIVACY_UPDATED = '1º de dezembro de 2026'
 
 export function PrivacyPage() {
   return (
-    <LegalPage title="Política de privacidade" updatedAt={ATUALIZADA_EM}>
+    <LegalPage title="Política de privacidade" updatedAt={PRIVACY_UPDATED}>
+      <PrivacyContent />
+    </LegalPage>
+  )
+}
+
+/** Texto da política: na página /privacidade e na janela que abre no login e no cadastro. */
+export function PrivacyContent() {
+  return (
+    <>
         <p>
           Esta política explica como o site e o app de {clinic.fullName}, nutricionista ({clinic.crn}), tratam os seus dados pessoais, de acordo com a Lei
           Geral de Proteção de Dados (Lei 13.709/2018, LGPD). A responsável pelos dados é {clinic.fullName}, que você pode contatar pelo e-mail{' '}
@@ -136,6 +145,6 @@ export function PrivacyPage() {
         <LegalSection title="Mudanças nesta política">
           <p>Quando esta política mudar, a data no topo da página é atualizada. Mudanças importantes são avisadas na sua área ou por e-mail.</p>
         </LegalSection>
-    </LegalPage>
+    </>
   )
 }

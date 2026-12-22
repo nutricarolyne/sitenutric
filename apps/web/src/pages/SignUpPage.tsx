@@ -3,13 +3,13 @@ import { MailCheck, UserPlus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { AuthShell } from '../components/auth/AuthShell'
+import { LegalButton } from '../components/legal/LegalModal'
 import { SocialLogin } from '../components/auth/SocialLogin'
 import { Button } from '../components/ui/Button'
 import { Field, inputClass } from '../components/ui/Field'
 import { homeFor, useAuth } from '../data/auth'
 import { cadastrar, conectado } from '../data/nuvem'
 import { useAppData } from '../data/store'
-import { noApp } from '../lib/nativo'
 import { PasswordInput } from './LoginPage'
 
 const MIN_PASSWORD = 8
@@ -109,7 +109,7 @@ export function SignUpPage() {
         </div>
       ) : (
       <>
-      {conectado && !noApp && (
+      {conectado && (
         <div className="mt-5">
           <SocialLogin verbo="Criar conta" />
           <p className="mt-4 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">ou com e-mail</p>
@@ -151,13 +151,13 @@ export function SignUpPage() {
           <input type="checkbox" name="terms" required className="mt-0.5 size-4.5 shrink-0 cursor-pointer accent-fill" />
           <span>
             Li e concordo com os{' '}
-            <Link to="/termos" target="_blank" className="font-semibold text-brand-700 underline">
+            <LegalButton doc="termos" className="font-semibold text-brand-700 underline">
               termos e condições
-            </Link>{' '}
+            </LegalButton>{' '}
             e a{' '}
-            <Link to="/privacidade" target="_blank" className="font-semibold text-brand-700 underline">
+            <LegalButton doc="privacidade" className="font-semibold text-brand-700 underline">
               política de privacidade
-            </Link>
+            </LegalButton>
           </span>
         </label>
 

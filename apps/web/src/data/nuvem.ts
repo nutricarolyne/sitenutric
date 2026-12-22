@@ -1,6 +1,8 @@
 import { isUuid, newId } from '@nutri/nucleo/ids'
 import { defaultAgenda } from '@nutri/nucleo/paciente'
 import type { Account, AgendaSettings, Appointment, ChatMessage, AppointmentStatus, FinanceEntry, FoodItem, Material, MealLog, MealPlan, Patient, PatientDocument, PatientLog, SectionTemplate } from '@nutri/nucleo/types'
+import { App } from '@capacitor/app'
+import { Browser } from '@capacitor/browser'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { format } from 'date-fns'
 import { BASE } from '../lib/asset'
@@ -8,7 +10,7 @@ import { noApp, SITE_PUBLICO } from '../lib/nativo'
 import { DEFAULT_NUTRITIONIST_ID } from './accounts'
 import { seedFoods } from './foods'
 import { seedPlans, seedSectionTemplates } from './mock'
-import { defaultSettings, type State } from './storage'
+import { defaultSettings, definirManterConectado, sessaoDoSupabase, type State } from './storage'
 
 // Ligação com o Supabase (banco, login e arquivos). Com VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY
 // preenchidos, o site usa o banco de verdade; sem eles, continua no modo de teste (dados no navegador).
@@ -18,7 +20,7 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
 
 export const nuvem: SupabaseClient | null =
-  url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } }) : null
+  url && key ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit', storage: sessaoDoSupabase } }) : null
 
 /** true quando o site está ligado ao banco de verdade. */
 export const conectado = nuvem !== null
@@ -211,11 +213,12 @@ function agendaFrom(valor: unknown): AgendaSettings {
     daysAhead: Number(v.diasAFrente) || defaultAgenda.daysAhead,
     modes: Array.isArray(v.modalidades) ? (v.modalidades as AgendaSettings['modes']) : defaultAgenda.modes,
     blocked: Array.isArray(v.bloqueios) ? (v.bloqueios as string[]) : [],
+    openOnHolidays: v.abrirFeriados === true,
   }
 }
 const agendaRow = (a: AgendaSettings) => ({
   duracaoMin: a.durationMin, dias: a.days, inicio: a.start, fim: a.end, antecedenciaHoras: a.noticeHours,
-  cancelamentoHoras: a.cancelHours, diasAFrente: a.daysAhead, modalidades: a.modes, bloqueios: a.blocked,
+  cancelamentoHoras: a.cancelHours, diasAFrente: a.daysAhead, modalidades: a.modes, bloqueios: a.blocked, abrirFeriados: a.openOnHolidays === true,
 })
 
 const logFrom = (row: Row): PatientLog => ({
@@ -522,6 +525,9 @@ export const PARAMETRO_JANELA = 'janela'
  * E-mail já cadastrado: o Supabase liga o Google à conta que existe. E-mail novo: cria a conta (termos no primeiro acesso).
  */
 export async function entrarComGoogle() {
+  // Quem entra pelo Google fica conectado: a janela do Google e o site trocam a sessão pelo armazenamento do aparelho.
+  definirManterConectado(true)
+  if (noApp) return entrarComGoogleNoApp()
   const largura = 480
   const altura = 640
   const left = Math.round(window.screenX + (window.outerWidth - largura) / 2)
@@ -540,6 +546,41 @@ export async function entrarComGoogle() {
   return null
 }
 
+/**
+ * Endereço de volta do Google para o app Android. O Android abre o app por ele (intent-filter no AndroidManifest.xml).
+ * Precisa estar em Supabase → Authentication → URL Configuration → Redirect URLs.
+ */
+export const RETORNO_DO_APP = 'br.com.nutricarol.app://login'
+
+/**
+ * No app, o Google não deixa entrar dentro do WebView: o login abre no navegador do celular (Custom Tab)
+ * e volta para o app por RETORNO_DO_APP, onde ouvirRetornoDoApp abre a sessão.
+ */
+async function entrarComGoogleNoApp() {
+  const { data, error } = await nuvem!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: RETORNO_DO_APP, skipBrowserRedirect: true } })
+  if (error || !data.url) return 'Não foi possível abrir o login. Confira a internet e tente de novo.'
+  await Browser.open({ url: data.url })
+  return null
+}
+
+/** No app: recebe a volta do Google, fecha o navegador e abre a sessão. Devolve a função que para de ouvir. */
+export function ouvirRetornoDoApp(aoErrar: (erro: string) => void) {
+  if (!noApp || !nuvem) return () => undefined
+  const ouvinte = App.addListener('appUrlOpen', ({ url }) => {
+    if (!url.startsWith(RETORNO_DO_APP)) return
+    void Browser.close().catch(() => undefined)
+    const endereco = new URL(url)
+    const hash = new URLSearchParams(endereco.hash.replace(/^#/, ''))
+    const erro = erroNaVolta(endereco.searchParams, hash)
+    if (erro) return aoErrar(erro)
+    const access_token = hash.get('access_token')
+    const refresh_token = hash.get('refresh_token')
+    if (!access_token || !refresh_token) return aoErrar('Não foi possível entrar. Tente de novo ou use o seu e-mail e senha.')
+    void nuvem!.auth.setSession({ access_token, refresh_token }).then(({ error }) => error && aoErrar('Não foi possível entrar. Tente de novo ou use o seu e-mail e senha.'))
+  })
+  return () => void ouvinte.then((handle) => handle.remove())
+}
+
 /** O site ouve a janela do Google: ela avisa quando deu erro (o login em si chega pela sessão). */
 export function ouvirJanelaDeLogin(aoErrar: (erro: string) => void) {
   if (typeof BroadcastChannel === 'undefined') return () => undefined
@@ -555,8 +596,11 @@ export const naJanelaDeLogin = () => typeof window !== 'undefined' && new URLSea
 
 /** Erro que o Supabase devolve na volta do Google (na busca ou no # do endereço), ou null. */
 export function erroDoLoginSocial(): string | null {
-  const busca = new URLSearchParams(window.location.search)
-  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  return erroNaVolta(new URLSearchParams(window.location.search), new URLSearchParams(window.location.hash.replace(/^#/, '')))
+}
+
+/** Lê o erro da volta do Google, no site (endereço da página) ou no app (endereço RETORNO_DO_APP). */
+function erroNaVolta(busca: URLSearchParams, hash: URLSearchParams): string | null {
   const codigo = busca.get('error') ?? hash.get('error')
   const descricao = busca.get('error_description') ?? hash.get('error_description') ?? ''
   if (!codigo && !descricao) return null
